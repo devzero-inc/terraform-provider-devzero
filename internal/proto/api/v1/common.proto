@@ -58,6 +58,98 @@ enum K8sObjectKind {
     K8S_OBJECT_KIND_GATEKEEPER_CONSTRAINT_TEMPLATE = 40;
     // Gatekeeper constraint instances (constraints.gatekeeper.sh, dynamic kinds).
     K8S_OBJECT_KIND_GATEKEEPER_CONSTRAINT = 41;
+    // Argo CD Application (argoproj.io/v1alpha1). The GitOps unit of deployment.
+    // Its status carries sync/health plus the list of resources it manages.
+    K8S_OBJECT_KIND_ARGO_APPLICATION = 42;
+    // Argo CD ApplicationSet (argoproj.io/v1alpha1). Generates Applications from
+    // one or more generators; its children are Applications, not workloads.
+    K8S_OBJECT_KIND_ARGO_APPLICATION_SET = 43;
+    // CustomResourceDefinition (apiextensions.k8s.io/v1). The declaration of an
+    // API extension, not an instance of one: it answers which CRDs an operator
+    // installed on the cluster, at which versions, and whether the API server
+    // established them.
+    K8S_OBJECT_KIND_CUSTOM_RESOURCE_DEFINITION = 44;
+    // FluxCD GitRepository (source.toolkit.fluxcd.io/v1). A source that produces
+    // an Artifact tarball from a Git ref.
+    K8S_OBJECT_KIND_FLUX_GIT_REPOSITORY = 45;
+    // FluxCD OCIRepository (source.toolkit.fluxcd.io/v1). A source that produces
+    // an Artifact tarball from an OCI-compliant registry.
+    K8S_OBJECT_KIND_FLUX_OCI_REPOSITORY = 46;
+    // FluxCD HelmRepository (source.toolkit.fluxcd.io/v1). A source pointing at a
+    // Helm chart repository (or OCI registry acting as one).
+    K8S_OBJECT_KIND_FLUX_HELM_REPOSITORY = 47;
+    // FluxCD HelmChart (source.toolkit.fluxcd.io/v1). A source that packages a
+    // Helm chart resolved from a HelmRepository/GitRepository/Bucket sourceRef.
+    K8S_OBJECT_KIND_FLUX_HELM_CHART = 48;
+    // FluxCD Bucket (source.toolkit.fluxcd.io/v1). A source that produces an
+    // Artifact tarball from an S3-compatible bucket.
+    K8S_OBJECT_KIND_FLUX_BUCKET = 49;
+    // FluxCD Kustomization (kustomize.toolkit.fluxcd.io/v1). Reconciles a
+    // kustomize overlay from a sourceRef's Artifact onto the cluster.
+    K8S_OBJECT_KIND_FLUX_KUSTOMIZATION = 50;
+    // FluxCD HelmRelease (helm.toolkit.fluxcd.io/v2). Reconciles a Helm chart
+    // install/upgrade from a chartRef or chart.spec.sourceRef.
+    K8S_OBJECT_KIND_FLUX_HELM_RELEASE = 51;
+    // FluxCD ExternalArtifact (source.toolkit.fluxcd.io/v1). An Artifact produced
+    // by a third-party controller outside the source-controller sources above.
+    K8S_OBJECT_KIND_FLUX_EXTERNAL_ARTIFACT = 52;
+    // FluxCD Alert (notification.toolkit.fluxcd.io/v1beta3). Routes reconciler
+    // events matching a set of sources to a Provider.
+    K8S_OBJECT_KIND_FLUX_ALERT = 53;
+    // FluxCD Provider (notification.toolkit.fluxcd.io/v1beta3). A notification
+    // sink (Slack, webhook, etc.) that Alerts and Receivers reference.
+    K8S_OBJECT_KIND_FLUX_PROVIDER = 54;
+    // FluxCD Receiver (notification.toolkit.fluxcd.io/v1). A webhook endpoint
+    // that triggers reconciliation of referenced resources.
+    K8S_OBJECT_KIND_FLUX_RECEIVER = 55;
+    // Flux Operator FluxInstance (fluxcd.controlplane.io/v1). Declares and
+    // manages the Flux controller installation itself.
+    K8S_OBJECT_KIND_FLUX_INSTANCE = 56;
+    // Flux Operator FluxReport (fluxcd.controlplane.io/v1). A generated report
+    // summarizing the health of the managed Flux installation.
+    K8S_OBJECT_KIND_FLUX_REPORT = 57;
+    // Flux Operator ResourceSetInputProvider (fluxcd.controlplane.io/v1). Supplies
+    // dynamic inputs (e.g. from a Git provider API) to a ResourceSet.
+    K8S_OBJECT_KIND_FLUX_RESOURCE_SET_INPUT_PROVIDER = 58;
+    // Flux Operator ResourceSet (fluxcd.controlplane.io/v1). Templates a set of
+    // resources from static or provider-supplied inputs.
+    K8S_OBJECT_KIND_FLUX_RESOURCE_SET = 59;
+    // FluxCD ImageRepository (image.toolkit.fluxcd.io/v1). Scans a container
+    // registry for available tags.
+    K8S_OBJECT_KIND_FLUX_IMAGE_REPOSITORY = 60;
+    // FluxCD ImagePolicy (image.toolkit.fluxcd.io/v1). Selects the latest tag
+    // from an ImageRepository per a policy (semver, alphabetical, numerical).
+    K8S_OBJECT_KIND_FLUX_IMAGE_POLICY = 61;
+    // FluxCD ImageUpdateAutomation (image.toolkit.fluxcd.io/v1). Commits
+    // ImagePolicy-selected tags back into a GitRepository.
+    K8S_OBJECT_KIND_FLUX_IMAGE_UPDATE_AUTOMATION = 62;
+    // Synthetic, explorer-only kind: the "Flux Resources" aggregating page,
+    // covering all 11 collector-only Flux kinds (ExternalArtifact, Alert,
+    // Provider, Receiver, FluxInstance, FluxReport, ResourceSetInputProvider,
+    // ResourceSet, ImageRepository, ImagePolicy, ImageUpdateAutomation) in one
+    // list -- mirrors KARPENTER_RESOURCE's shape (one page, one shared table,
+    // a Resource Type column disambiguates rows). No on-cluster object ever
+    // reports this as its kind; it exists only as an explorer routing target,
+    // so it has no models.K8sObjectKind FromString() case.
+    K8S_OBJECT_KIND_FLUX_RESOURCE = 63;
+    // Flagger Canary (flagger.app/v1beta1). Declares a progressive delivery
+    // rollout for one target workload: the analysis to run, the traffic-shifting
+    // steps to take and the promotion state machine. Runs no pods of its own --
+    // it drives the primary and canary copies of the workload it targets.
+    K8S_OBJECT_KIND_FLAGGER_CANARY = 64;
+    // Flagger MetricTemplate (flagger.app/v1beta1). A named, reusable query
+    // against a metrics provider (Prometheus, Datadog, CloudWatch, ...) that a
+    // Canary analysis step references by templateRef. Runs no pods.
+    K8S_OBJECT_KIND_FLAGGER_METRIC_TEMPLATE = 65;
+    // Flagger AlertProvider (flagger.app/v1beta1). A notification target (Slack,
+    // Teams, Discord, Rocket, generic webhook) that a Canary alert references by
+    // providerRef. Runs no pods.
+    K8S_OBJECT_KIND_FLAGGER_ALERT_PROVIDER = 66;
+    // RuntimeClass (node.k8s.io/v1). A cluster-scoped selector for the container
+    // runtime configuration (CRI handler) that pods opt into via
+    // spec.runtimeClassName, optionally carrying pod overhead and scheduling
+    // constraints. Runs no pods of its own.
+    K8S_OBJECT_KIND_RUNTIME_CLASS = 67;
 }
 
 // Represents a single audit log entry
@@ -163,6 +255,14 @@ message CostInfo {
 
   google.type.Money money_cpu_cost_per_vcpu_per_hour = 120;
   google.type.Money money_memory_cost_per_gib_per_hour = 121;
+
+  // Calendar-month figures. The month is the UTC calendar month containing the
+  // server's own clock, never a window derived from the request. Distinct from
+  // money_total_cost_per_month, which stays a rate extrapolated over a flat 730
+  // hours and is unaffected by these.
+  google.type.Money money_month_to_date_cost = 123; // Spend already incurred, UTC month start to now.
+  google.type.Money money_projected_month_cost = 124; // Month to date plus the current hourly rate over the hours left in the month.
+  google.type.Money money_optimized_projected_month_cost = 125; // Right-sized hourly rate over the real length of the month.
 }
 
 // ResourceMetrics encapsulates CPU and memory capacity, usage, and utilization for nodes and containers.
@@ -227,6 +327,42 @@ message ResourceMetrics {
   double node_fs_write_bytes = 102; // in bytes
   double node_fs_reads = 103; // number
   double node_fs_writes = 104; // number
+
+  // Node-level Storage Occupancy Metrics.
+  //
+  // Distinct from the Filesystem metrics above, which are I/O rates. These
+  // answer how full the disk is, not how busy it is.
+  //
+  // node_imagefs_shared_device reports that imagefs and nodefs are the same
+  // filesystem. When it is true, node_imagefs_used_bytes is a SUBSET of
+  // node_storage_used_bytes and the two must never be added together.
+  //
+  // It is a per-node fact, not a quantity, so every query reduces it with
+  // MAX rather than an average. For a single-node result that MAX degenerates
+  // to exactly the node's own flag. For a result spanning more than one node
+  // (for example a node-group bucket summed across every node in the group),
+  // the MAX is taken across every node in the bucket, so the field then means
+  // "at least one node in this bucket shares the device", not "every node
+  // does". Do not read a multi-node result's true value as a fleet-wide
+  // property: summing nodefs and imagefs across the whole bucket on that
+  // basis is wrong for any node in the bucket that does not share the
+  // device.
+  double node_storage_used_bytes = 135;
+  double node_storage_capacity_bytes = 136;
+  double node_storage_available_bytes = 137;
+  double node_storage_inodes_used = 138;
+  double node_storage_inodes_total = 139;
+  double node_imagefs_used_bytes = 140;
+  double node_imagefs_capacity_bytes = 141;
+  double node_imagefs_available_bytes = 142;
+  bool node_imagefs_shared_device = 143;
+
+  // Ephemeral storage, the scheduler's view: capacity and allocatable come
+  // from the Node object, requests and limits are summed across its pods.
+  double node_ephemeral_storage_capacity = 144;
+  double node_ephemeral_storage_allocatable = 145;
+  double node_ephemeral_storage_request = 146;
+  double node_ephemeral_storage_limit = 147;
 
   // Pod count
   int32 pod_count = 111; // Number of distinct pods observed in this time bucket.
@@ -492,6 +628,10 @@ message OptimizationStatus {
   string workload_rule_id = 5; // v2: empty if no active WorkloadRule
   string workload_rule_policy_name = 6; // v2: display name of the policy behind the active rule, empty if unresolved
   bool disabled = 7; // v2: whether the active WorkloadRule (workload_rule_id) is currently disabled. Always false when workload_rule_id is empty.
+  // v2: who manages the active rule, as WorkloadRule.managed_by stores it:
+  // "policy", "manual", "crd" or "iac". Empty when workload_rule_id is empty.
+  // A string because common.proto cannot import the WorkloadRuleManager enum.
+  string workload_rule_managed_by = 8;
 }
 
 message WorkloadItem {
@@ -601,8 +741,32 @@ message Node {
   // money_on_demand_price_per_hour holds the baseline list price before any discount.
   // For on-demand and spot nodes both fields are equal.
   google.type.Money money_on_demand_price_per_hour = 85;
-  string price_source = 86; // "ri_exact", "ri_flexible", "sp_api_rate", "sp_estimated", "mixed", "spot", "on_demand", "unknown"
-  string pricing_accuracy = 87; // "accurate", "estimated", "fallback", "unknown"
+  string price_source = 86; // "spot", "on_demand", "unknown"
+  string pricing_accuracy = 87; // "accurate", "estimated", "unknown"
+
+  // Id of the Reserved Instance or Savings Plan whose discount this node is
+  // billed under, already normalized (no "SP:" prefix, empty for on-demand).
+  // Carried on the node so every table that renders one can deep-link to the
+  // commitment without a second per-node attribution call.
+  string covering_commitment_id = 88;
+
+  // Per-node request-versus-capacity trend over the requested window, in
+  // bucket order. Populated by GetNodeGroup for the group drawer's Nodes tab;
+  // each point carries only the container_*_requested and node_*_capacity
+  // fields of ResourceMetrics. Empty when the node reported no samples in the
+  // window -- absent means unknown, never zero.
+  repeated ResourceDataPoint resource_data_points = 89;
+
+  // Pods on the node right now, from the live pod inventory rather than the
+  // metrics window: every pod scheduled to the node that has not reached
+  // Succeeded or Failed, which is what the kubelet counts against max pods.
+  // Populated by GetNodeGroup for the group drawer's Nodes tab. Unset for a
+  // node that has been terminated, whose pods are gone with it -- absent
+  // means unknown, and zero means a live node running nothing.
+  optional int32 pod_count = 90;
+  // How many of pod_count are DaemonSet pods: the per-node overhead every
+  // node in the group carries regardless of what is scheduled onto it.
+  int32 daemonset_pod_count = 91;
 
   // Enhanced node classification
   string extracted_node_type = 60; // "spot", "on-demand", "reserved"
@@ -620,11 +784,48 @@ message Node {
   google.protobuf.Timestamp last_seen = 70;
   google.protobuf.Timestamp collected_at = 71;
   google.protobuf.Timestamp deletion_timestamp = 72;
+
+  // What created this node, and the pool or group that manager files it under.
+  // Read from THIS node's ownerReferences and labels, never from its node
+  // group: node_group_name is a label value, and nodes from two different
+  // managers can share one. UNSPECIFIED means no recognized signal, which is a
+  // static or hand-built node -- not "unknown".
+  NodeManager managed_by = 92;
+  string managed_by_name = 93;
+
+  // When dakr recorded the node leaving the cluster. Unset while the node is
+  // live. Set by GetNodeGroups, which lists every node seen in the time
+  // range, live or gone. Unlike deletion_timestamp, it is set for a node that
+  // vanished without a graceful delete.
+  google.protobuf.Timestamp deleted_at = 94;
 }
 
 message AttachedVolume {
   string name = 1;
   string device_path = 2;
+}
+
+// NodeGroupProvisioner says who creates a node group's nodes. Derived server-side
+// from node labels plus the cluster's dakr-managed NodePool set; see
+// dakr/services/nodegroupsim/provisioner.go.
+enum NodeGroupProvisioner {
+  NODE_GROUP_PROVISIONER_UNSPECIFIED = 0;
+  NODE_GROUP_PROVISIONER_CLUSTER_AUTOSCALER = 1;
+  NODE_GROUP_PROVISIONER_KARPENTER = 2;
+  NODE_GROUP_PROVISIONER_DEVZERO_NODE_POLICY = 3;
+}
+
+// NodeManager names what created a single node. Unlike NodeGroupProvisioner,
+// which classifies a whole group from its nodes' labels pooled together, this
+// is decided per node; see dakr/k8s-gen/k8smodels.Node.ManagedBy.
+enum NodeManager {
+  NODE_MANAGER_UNSPECIFIED = 0;
+  NODE_MANAGER_KARPENTER = 1;
+  NODE_MANAGER_EKS_NODE_GROUP = 2;
+  NODE_MANAGER_EKSCTL = 3;
+  NODE_MANAGER_GKE_NODE_POOL = 4;
+  NODE_MANAGER_AKS_AGENT_POOL = 5;
+  NODE_MANAGER_CAST_AI = 6;
 }
 
 // NodeGroup represents a group of Kubernetes nodes with aggregated metrics.
@@ -638,12 +839,31 @@ message NodeGroup {
 
   repeated CostDataPoint cost_data_points = 11; // Time-series cost data points for the node group.
   repeated ResourceDataPoint resource_data_points = 12; // Time-series resource metrics for the node group.
+  // Who provisions this group. UNSPECIFIED for GKE/AKS/Cast pools and the
+  // literal "default" fallback group.
+  NodeGroupProvisioner provisioner = 13;
 }
 
 // CostDataPoint represents cost information at a specific time.
 message CostDataPoint {
   int64 timestamp = 1; // Unix timestamp (seconds since epoch).
   CostInfo cost_info = 2; // Cost information for the data point.
+
+  // What the bucket actually cost, split by how its nodes were purchased.
+  // ABSOLUTE dollars for the bucket, not a per-hour rate like the CostInfo
+  // fields beside them: buckets are a mix of 60s and 3600s widths, so a rate
+  // cannot be folded into a day without also carrying the width.
+  //
+  // spot is the spot nodes; on_demand is everything else, at whatever the node
+  // was billed -- the Reserved Instance or Savings Plan rate where a commitment
+  // covered the hour and the CUR has reported it, the list-price estimate until
+  // then. The two are a partition of the bucket, so they sum to the bucket's
+  // total cost.
+  //
+  // Only the cluster-level timeseries fills these; every other producer of a
+  // CostDataPoint leaves them unset, and unset means unknown, not zero.
+  google.type.Money money_on_demand_cost = 3;
+  google.type.Money money_spot_cost = 4;
 }
 
 // ResourceDataPoint represents resource utilization at a specific time.
@@ -828,6 +1048,58 @@ message ResourceDetails {
     GatekeeperConstraintTemplateDetails gatekeeper_constraint_template_details = 246;
     // GatekeeperConstraint-specific fields
     GatekeeperConstraintDetails gatekeeper_constraint_details = 247;
+    // Argo CD Application-specific fields
+    ArgoApplicationDetails argo_application_details = 248;
+    // Argo CD ApplicationSet-specific fields
+    ArgoApplicationSetDetails argo_application_set_details = 249;
+    // CustomResourceDefinition-specific fields
+    CustomResourceDefinitionDetails custom_resource_definition_details = 250;
+    // FluxCD GitRepository-specific fields
+    FluxGitRepositoryDetails flux_git_repository_details = 251;
+    // FluxCD OCIRepository-specific fields
+    FluxOCIRepositoryDetails flux_oci_repository_details = 252;
+    // FluxCD HelmRepository-specific fields
+    FluxHelmRepositoryDetails flux_helm_repository_details = 253;
+    // FluxCD HelmChart-specific fields
+    FluxHelmChartDetails flux_helm_chart_details = 254;
+    // FluxCD Bucket-specific fields
+    FluxBucketDetails flux_bucket_details = 255;
+    // FluxCD Kustomization-specific fields
+    FluxKustomizationDetails flux_kustomization_details = 256;
+    // FluxCD HelmRelease-specific fields
+    FluxHelmReleaseDetails flux_helm_release_details = 257;
+    // FluxCD ExternalArtifact-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_external_artifact_details = 258;
+    // FluxCD Alert-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_alert_details = 259;
+    // FluxCD Provider-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_provider_details = 260;
+    // FluxCD Receiver-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_receiver_details = 261;
+    // Flux Operator FluxInstance-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_instance_details = 262;
+    // Flux Operator FluxReport-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_report_details = 263;
+    // Flux Operator ResourceSetInputProvider-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_resource_set_input_provider_details = 264;
+    // Flux Operator ResourceSet-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_resource_set_details = 265;
+    // FluxCD ImageRepository-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_image_repository_details = 266;
+    // FluxCD ImagePolicy-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_image_policy_details = 267;
+    // FluxCD ImageUpdateAutomation-specific fields (collector-only tier, generic shape)
+    FluxGenericDetails flux_image_update_automation_details = 268;
+    // Flagger Canary-specific fields
+    FlaggerCanaryDetails flagger_canary_details = 269;
+    // Flagger MetricTemplate-specific fields
+    FlaggerMetricTemplateDetails flagger_metric_template_details = 270;
+    // Flagger AlertProvider-specific fields (listed tier: columns and search, no
+    // bespoke detail panel yet, but it carries its own message so every Flagger
+    // kind resolves through the same oneof and the same per-field authz path)
+    FlaggerAlertProviderDetails flagger_alert_provider_details = 271;
+    // RuntimeClass-specific fields
+    RuntimeClassDetails runtime_class_details = 272;
   }
   
   // Common fields that can be flattened at this level for easier access
@@ -1674,9 +1946,10 @@ message KarpenterResourceDetails {
   repeated KarpenterRequirement requirements = 5; // Instance requirements (for NodePool)
   string node_class_ref = 6;                    // Reference to NodeClass (for NodePool)
   string node_name = 7;                         // Associated node name (for NodeClaim)
-  map<string, string> limits = 8;               // Resource limits (for Provisioner)
+  map<string, string> limits = 8;               // Resource limits (for NodePool and Provisioner)
   string karpenter_version = 9;                 // Karpenter version
-  
+  string spec_json = 10;                        // Full spec, verbatim as ingested (not re-derived from the fields above), so a field this message has not lifted yet is still visible
+  string status_json = 11;                      // Full status, verbatim as ingested
 }
 
 // KarpenterResourceCondition represents a condition of a Karpenter resource
@@ -1747,10 +2020,108 @@ message WorkloadFilters {
 
   repeated string namespace_names = 22;             // Target workloads in any of these namespaces by exact name (OR'd together; ANDed with other filter fields; no-op when empty)
   optional RegexPattern namespace_pattern = 23;     // Target namespaces by name pattern
+  optional WorkloadHealthFilter health = 24;        // Narrow by health status / health issues (see WorkloadHealthFilter)
+
+  // Match workloads whose owner (WorkloadItem.owner_kind) has one of these
+  // kinds, e.g. OpenTelemetryCollector. ORed with kind_filter, not ANDed: a
+  // workload matches on its own kind or its owner's kind.
+  repeated string owner_kinds = 25;
+
+  // Match workloads by the VerticalPodAutoscalers whose spec.targetRef names
+  // them. Values are OR'd: a workload matches when any VPA targeting it has
+  // one of the listed update modes, or, for NONE, when no VPA targets it.
+  // Empty means no VPA filtering. ANDed with the other fields.
+  repeated VerticalAutoscalerFilter vertical_autoscaler = 26;
+  // Match workloads by the HorizontalPodAutoscalers and KEDA ScaledObjects
+  // whose scaleTargetRef names them. Values are OR'd, as above. Empty means
+  // no horizontal-autoscaler filtering. ANDed with the other fields.
+  repeated HorizontalAutoscalerFilter horizontal_autoscaler = 27;
 
   // Lifecycle status filter (overrides legacy show_deleted when set)
   WorkloadStatusFilter status = 30; // ACTIVE, DELETED, or BOTH
 }
+
+// VerticalAutoscalerFilter selects workloads by the update mode of the
+// VerticalPodAutoscaler (autoscaling.k8s.io/v1) that targets them. The modes
+// are spec.updatePolicy.updateMode's enum. A VPA with no update mode set
+// matches AUTO: upstream's default was Auto through v1.6 and is Recreate from
+// v1.7, which documents Auto as currently equivalent to Recreate.
+enum VerticalAutoscalerFilter {
+  VERTICAL_AUTOSCALER_FILTER_UNSPECIFIED = 0;
+  // No VPA targets the workload.
+  VERTICAL_AUTOSCALER_FILTER_NONE = 1;
+  // Recommends only; never changes pod resources.
+  VERTICAL_AUTOSCALER_FILTER_OFF = 2;
+  // Sets resources at pod creation only.
+  VERTICAL_AUTOSCALER_FILTER_INITIAL = 3;
+  // Sets resources at creation and evicts pods to apply new ones.
+  VERTICAL_AUTOSCALER_FILTER_RECREATE = 4;
+  // Resizes pods in place, falling back to eviction.
+  VERTICAL_AUTOSCALER_FILTER_IN_PLACE_OR_RECREATE = 5;
+  // Resizes pods in place only, never evicts.
+  VERTICAL_AUTOSCALER_FILTER_IN_PLACE = 6;
+  // Auto, or no update mode set.
+  VERTICAL_AUTOSCALER_FILTER_AUTO = 7;
+}
+
+// HorizontalAutoscalerFilter selects workloads by what scales their replica
+// count: a HorizontalPodAutoscaler (autoscaling/v2) or a KEDA ScaledObject
+// (keda.sh/v1alpha1), matched on scaleTargetRef. KEDA scales through an HPA it
+// creates and owns, so that HPA counts as KEDA, not as HPA.
+enum HorizontalAutoscalerFilter {
+  HORIZONTAL_AUTOSCALER_FILTER_UNSPECIFIED = 0;
+  // Neither an HPA nor a ScaledObject targets the workload.
+  HORIZONTAL_AUTOSCALER_FILTER_NONE = 1;
+  // An HPA that KEDA does not own targets the workload.
+  HORIZONTAL_AUTOSCALER_FILTER_HPA = 2;
+  // A ScaledObject targets the workload.
+  HORIZONTAL_AUTOSCALER_FILTER_KEDA = 3;
+  // A ScaledObject targeting the workload is paused by the
+  // autoscaling.keda.sh/paused or autoscaling.keda.sh/paused-replicas
+  // annotation, so KEDA holds its replica count.
+  HORIZONTAL_AUTOSCALER_FILTER_KEDA_PAUSED = 4;
+  // An HPA targeting the workload (KEDA's included) has minReplicas equal to
+  // maxReplicas, so it can never change the replica count.
+  HORIZONTAL_AUTOSCALER_FILTER_FIXED_REPLICAS = 5;
+}
+
+// WorkloadHealthStatusFilter selects workloads by the label the Health badge
+// shows. RECOVERED overrides the severity label, exactly as the badge does.
+enum WorkloadHealthStatusFilter {
+  WORKLOAD_HEALTH_STATUS_FILTER_UNSPECIFIED = 0;
+  WORKLOAD_HEALTH_STATUS_FILTER_HEALTHY = 1;
+  WORKLOAD_HEALTH_STATUS_FILTER_WARNING = 2;
+  WORKLOAD_HEALTH_STATUS_FILTER_CRITICAL = 3;
+  WORKLOAD_HEALTH_STATUS_FILTER_RECOVERED = 4;
+}
+
+// WorkloadHealthIssue selects workloads that had at least one event of this
+// kind in the requested time window, regardless of current severity.
+enum WorkloadHealthIssue {
+  WORKLOAD_HEALTH_ISSUE_UNSPECIFIED = 0;
+  WORKLOAD_HEALTH_ISSUE_OOM = 1;
+  WORKLOAD_HEALTH_ISSUE_CPU_THROTTLE = 2;
+  WORKLOAD_HEALTH_ISSUE_CRASHLOOP = 3;
+}
+
+// HealthIssueMatchMode says how several WorkloadHealthIssue values combine.
+// UNSPECIFIED behaves as ANY.
+enum HealthIssueMatchMode {
+  HEALTH_ISSUE_MATCH_MODE_UNSPECIFIED = 0;
+  HEALTH_ISSUE_MATCH_MODE_ANY = 1;
+  HEALTH_ISSUE_MATCH_MODE_ALL = 2;
+}
+
+// WorkloadHealthFilter narrows a workload set by the same health facts the
+// Health badge renders. status values are OR'd together; issues combine per
+// issue_match; status and issues are AND'd when both are set. Empty means no
+// health filtering.
+message WorkloadHealthFilter {
+  repeated WorkloadHealthStatusFilter status = 1;
+  repeated WorkloadHealthIssue issues = 2;
+  HealthIssueMatchMode issue_match = 3;
+}
+
 // PodDisruptionBudgetDetails contains detailed PodDisruptionBudget information
 message PodDisruptionBudgetDetails {
   int32 min_available = 1;                      // Minimum number of pods that should be available
@@ -1955,6 +2326,584 @@ message GatekeeperConstraintDetails {
   int64 total_violations = 5;                 // Full audit violation count
   google.protobuf.Timestamp audit_timestamp = 6; // When gatekeeper last audited
   repeated ConstraintViolation violations = 7;   // Capped audit violations
+}
+
+// ArgoApplicationDetails contains detailed Argo CD Application information for
+// drill-down. Every field here is a first-class column on k8s_argo_applications
+// rather than a re-parse of the status blob, so the explorer can sort and filter
+// on sync and health.
+message ArgoApplicationDetails {
+  string sync_status = 1;                     // Synced, OutOfSync or Unknown
+  string health_status = 2;                   // Healthy, Progressing, Degraded, Suspended, Missing or Unknown
+  string sync_revision = 3;                   // Git SHA the live state was compared against
+  string resource_health_source = 4;          // Empty means per-resource health is inline; appTree means it is not
+  string project = 5;                         // AppProject this Application belongs to
+  string destination_server = 6;              // Destination cluster API server URL
+  string destination_name = 7;                // Destination cluster name, when named rather than addressed
+  string destination_namespace = 8;           // Namespace the Application deploys into
+  string repo_url = 9;                        // First source repository URL
+  string source_path = 10;                    // First source path within the repository
+  string target_revision = 11;                // First source target revision (branch, tag or SHA)
+  int32 source_count = 12;                    // Number of sources; greater than 1 means the source fields above are truncated
+  bool automated_sync = 13;                   // spec.syncPolicy.automated is present and enabled
+  bool self_heal = 14;                        // Automated sync reverts manual drift
+  bool prune = 15;                            // Automated sync deletes resources removed from git
+  int32 managed_resource_count = 16;          // Resources Argo reports itself as managing
+  google.protobuf.Timestamp reconciled_at = 17; // When Argo last reconciled the Application
+  google.protobuf.Timestamp last_sync_at = 18;  // status.operationState.finishedAt: when the last sync operation ended, which is what Argo labels Last Sync. Unset while a sync is in flight or if the Application was never synced
+  string last_sync_phase = 19;                  // Outcome of that sync operation: Succeeded, Failed, Error, Running or Terminating
+  string spec_json = 20;                        // Full spec, verbatim as ingested (not re-derived from the fields above), so a field this message has not lifted yet is still visible
+  string status_json = 21;                      // Full status, verbatim as ingested
+}
+
+// ArgoApplicationSetDetails contains detailed Argo CD ApplicationSet information
+// for drill-down.
+message ArgoApplicationSetDetails {
+  int32 generator_count = 1;                  // Number of entries in spec.generators
+  repeated string generator_types = 2;        // Generator kinds, e.g. list, git, clusters
+  bool go_template = 3;                       // spec.goTemplate, which changes the templating syntax
+  string strategy_type = 4;                   // spec.strategy.type, e.g. RollingSync, or empty
+  string template_project = 5;                // AppProject every generated Application inherits
+  string template_repo_url = 6;               // Source repository every generated Application inherits
+  string template_destination_namespace = 7;  // Destination namespace template
+  int64 resources_count = 8;                  // status.resourcesCount: the authoritative generated-Application count
+  int32 reported_resource_count = 9;          // len(status.resources), which the controller truncates on large sets
+  bool has_error_condition = 10;              // Any status.conditions entry reports an error
+  string condition_message = 11;              // Message from the erroring condition
+  string spec_json = 12;                      // Full spec, verbatim as ingested (not re-derived from the fields above), so a field this message has not lifted yet is still visible
+  string status_json = 13;                    // Full status, verbatim as ingested
+}
+
+// CustomResourceDefinitionVersion is one entry of spec.versions on a CRD.
+// A CRD always serves at least one version and stores exactly one.
+message CustomResourceDefinitionVersion {
+  string name = 1;                            // Version name, e.g. v1alpha1
+  bool served = 2;                            // Whether the API server serves this version
+  bool storage = 3;                           // Whether objects are persisted at this version (exactly one is true)
+  bool deprecated = 4;                        // Whether the API server warns on use of this version
+}
+
+// CustomResourceDefinitionDetails contains detailed CustomResourceDefinition
+// information for drill-down. A CRD is the declaration of an API extension, so
+// every field here is read from spec.names / spec.versions rather than from any
+// running object. Name, cluster and creation timestamp ride the WorkloadItem,
+// not this message.
+message CustomResourceDefinitionDetails {
+  string group = 1;                           // spec.group, e.g. cert-manager.io
+  string scope = 2;                           // spec.scope: Namespaced or Cluster
+  string kind = 3;                            // spec.names.kind, the kind this CRD declares
+  string plural = 4;                          // spec.names.plural, the resource path segment
+  string singular = 5;                        // spec.names.singular
+  string list_kind = 6;                       // spec.names.listKind
+  repeated string short_names = 7;            // spec.names.shortNames, the kubectl aliases
+  repeated CustomResourceDefinitionVersion versions = 8; // spec.versions, in declaration order
+  string storage_version = 9;                 // Name of the spec.versions entry with storage=true
+  repeated string stored_versions = 10;       // status.storedVersions: versions still present in etcd, which gate version removal
+  bool established = 11;                      // status.conditions Established=True, meaning the API server accepted and is serving this CRD
+  string conversion_strategy = 12;            // spec.conversion.strategy: None or Webhook
+  // Full spec as JSON for raw inspection, set by GetWorkload only. A CRD spec is
+  // dominated by its per-version OpenAPI schemas and is unbounded in a way no
+  // other kind here is -- applications.argoproj.io alone is 190 KB of compact
+  // JSON -- so the paginated list path leaves it empty and serves the typed
+  // fields above. Empty therefore means "not requested", never "no spec".
+  string spec_json = 13;
+  // Full status as JSON for raw inspection, on both the list and detail paths.
+  // Unlike the spec it is small and bounded: stored versions, accepted names and
+  // a handful of conditions.
+  string status_json = 14;
+}
+
+// FluxGitRepositoryDetails contains detailed FluxCD GitRepository information for
+// drill-down (source.toolkit.fluxcd.io/v1).
+message FluxGitRepositoryDetails {
+  string url = 1;                               // spec.url
+  string git_ref = 2;                           // spec.ref, resolved to a single display string (branch/tag/semver/commit/name)
+  int64 interval_seconds = 3;                   // spec.interval, parsed to seconds
+  bool suspended = 4;                           // spec.suspend
+  bool ready = 5;                               // status Ready condition status == True
+  string ready_reason = 6;                      // status Ready condition reason
+  string ready_message = 7;                     // status Ready condition message
+  int64 observed_generation = 8;                // status.observedGeneration
+  string artifact_revision = 9;                 // status.artifact.revision
+  string artifact_digest = 10;                  // status.artifact.digest
+  google.protobuf.Timestamp artifact_last_update_time = 11; // status.artifact.lastUpdateTime
+  int64 artifact_size = 12;                     // status.artifact.size, bytes
+  string artifact_path = 13;                    // status.artifact.path
+  string artifact_url = 14;                     // status.artifact.url
+  string spec_json = 15;                        // Full spec, verbatim as ingested
+  string status_json = 16;                      // Full status, verbatim as ingested
+}
+
+// FluxOCIRepositoryDetails contains detailed FluxCD OCIRepository information for
+// drill-down (source.toolkit.fluxcd.io/v1).
+message FluxOCIRepositoryDetails {
+  string url = 1;                               // spec.url (oci://...)
+  string oci_ref = 2;                           // spec.ref, resolved to a single display string (tag/semver/digest)
+  string provider = 3;                          // spec.provider: generic, aws, azure or gcp
+  int64 interval_seconds = 4;                   // spec.interval, parsed to seconds
+  bool suspended = 5;                           // spec.suspend
+  bool ready = 6;                               // status Ready condition status == True
+  string ready_reason = 7;                      // status Ready condition reason
+  string ready_message = 8;                     // status Ready condition message
+  int64 observed_generation = 9;                // status.observedGeneration
+  string artifact_revision = 10;                // status.artifact.revision
+  string artifact_digest = 11;                  // status.artifact.digest
+  google.protobuf.Timestamp artifact_last_update_time = 12; // status.artifact.lastUpdateTime
+  int64 artifact_size = 13;                     // status.artifact.size, bytes
+  string artifact_path = 14;                    // status.artifact.path
+  string artifact_url = 15;                     // status.artifact.url
+  string spec_json = 16;                        // Full spec, verbatim as ingested
+  string status_json = 17;                      // Full status, verbatim as ingested
+}
+
+// FluxHelmRepositoryDetails contains detailed FluxCD HelmRepository information for
+// drill-down (source.toolkit.fluxcd.io/v1).
+message FluxHelmRepositoryDetails {
+  string url = 1;                               // spec.url
+  string repo_type = 2;                         // spec.type: default or oci
+  string provider = 3;                          // spec.provider: generic, aws, azure or gcp
+  int64 interval_seconds = 4;                   // spec.interval, parsed to seconds
+  bool suspended = 5;                           // spec.suspend
+  bool ready = 6;                               // status Ready condition status == True
+  string ready_reason = 7;                      // status Ready condition reason
+  string ready_message = 8;                     // status Ready condition message
+  int64 observed_generation = 9;                // status.observedGeneration
+  string artifact_revision = 10;                // status.artifact.revision
+  string artifact_digest = 11;                  // status.artifact.digest
+  google.protobuf.Timestamp artifact_last_update_time = 12; // status.artifact.lastUpdateTime
+  int64 artifact_size = 13;                     // status.artifact.size, bytes
+  string artifact_path = 14;                    // status.artifact.path
+  string artifact_url = 15;                     // status.artifact.url
+  string spec_json = 16;                        // Full spec, verbatim as ingested
+  string status_json = 17;                      // Full status, verbatim as ingested
+}
+
+// FluxHelmChartDetails contains detailed FluxCD HelmChart information for drill-down
+// (source.toolkit.fluxcd.io/v1). HelmChart is itself a generated source, usually
+// created by a HelmRelease rather than authored directly.
+message FluxHelmChartDetails {
+  string chart_name = 1;                        // spec.chart
+  string chart_version = 2;                     // spec.version
+  string source_ref_kind = 3;                   // spec.sourceRef.kind: HelmRepository, GitRepository or Bucket
+  string source_ref_name = 4;                   // spec.sourceRef.name
+  string source_ref_namespace = 5;               // spec.sourceRef.namespace
+  int64 interval_seconds = 6;                   // spec.interval, parsed to seconds
+  bool suspended = 7;                            // spec.suspend
+  bool ready = 8;                                // status Ready condition status == True
+  string ready_reason = 9;                       // status Ready condition reason
+  string ready_message = 10;                     // status Ready condition message
+  int64 observed_generation = 11;                // status.observedGeneration
+  string artifact_revision = 12;                 // status.artifact.revision
+  string artifact_digest = 13;                   // status.artifact.digest
+  google.protobuf.Timestamp artifact_last_update_time = 14; // status.artifact.lastUpdateTime
+  int64 artifact_size = 15;                      // status.artifact.size, bytes
+  string artifact_path = 16;                     // status.artifact.path
+  string artifact_url = 17;                      // status.artifact.url
+  string spec_json = 18;                         // Full spec, verbatim as ingested
+  string status_json = 19;                       // Full status, verbatim as ingested
+}
+
+// FluxBucketDetails contains detailed FluxCD Bucket information for drill-down
+// (source.toolkit.fluxcd.io/v1).
+message FluxBucketDetails {
+  string bucket_name = 1;                        // spec.bucketName
+  string provider = 2;                           // spec.provider: generic, aws, gcp or azure
+  string region = 3;                             // spec.region
+  string endpoint = 4;                           // spec.endpoint
+  int64 interval_seconds = 5;                    // spec.interval, parsed to seconds
+  bool suspended = 6;                            // spec.suspend
+  bool ready = 7;                                // status Ready condition status == True
+  string ready_reason = 8;                       // status Ready condition reason
+  string ready_message = 9;                      // status Ready condition message
+  int64 observed_generation = 10;                // status.observedGeneration
+  string artifact_revision = 11;                 // status.artifact.revision
+  string artifact_digest = 12;                   // status.artifact.digest
+  google.protobuf.Timestamp artifact_last_update_time = 13; // status.artifact.lastUpdateTime
+  int64 artifact_size = 14;                      // status.artifact.size, bytes
+  string artifact_path = 15;                     // status.artifact.path
+  string artifact_url = 16;                      // status.artifact.url
+  string spec_json = 17;                         // Full spec, verbatim as ingested
+  string status_json = 18;                       // Full status, verbatim as ingested
+}
+
+// FluxKustomizationDetails contains detailed FluxCD Kustomization information for
+// drill-down (kustomize.toolkit.fluxcd.io/v1).
+message FluxKustomizationDetails {
+  string source_ref_kind = 1;                    // spec.sourceRef.kind: GitRepository, OCIRepository or Bucket
+  string source_ref_name = 2;                    // spec.sourceRef.name
+  string source_ref_namespace = 3;                // spec.sourceRef.namespace
+  string path = 4;                               // spec.path
+  bool prune = 5;                                // spec.prune
+  bool force = 6;                                // spec.force
+  bool wait = 7;                                 // spec.wait
+  int64 interval_seconds = 8;                    // spec.interval, parsed to seconds
+  int64 timeout_seconds = 9;                     // spec.timeout, parsed to seconds
+  bool suspended = 10;                           // spec.suspend
+  bool ready = 11;                               // status Ready condition status == True
+  string ready_reason = 12;                      // status Ready condition reason
+  string ready_message = 13;                     // status Ready condition message
+  bool healthy = 14;                             // status Healthy condition status == True (condition absent when spec.wait is false)
+  string healthy_reason = 15;                    // status Healthy condition reason
+  string last_applied_revision = 16;             // status.lastAppliedRevision
+  string last_attempted_revision = 17;           // status.lastAttemptedRevision
+  int32 inventory_entry_count = 18;              // len(status.inventory.entries)
+  int64 observed_generation = 19;                // status.observedGeneration
+  string spec_json = 20;                         // Full spec, verbatim as ingested
+  string status_json = 21;                       // Full status, verbatim as ingested
+}
+
+// FluxHelmReleaseDetails contains detailed FluxCD HelmRelease information for
+// drill-down (helm.toolkit.fluxcd.io/v2).
+message FluxHelmReleaseDetails {
+  string chart_ref_kind = 1;                     // spec.chartRef.kind: HelmChart or OCIRepository, when spec.chartRef is set
+  string chart_ref_name = 2;                     // spec.chartRef.name
+  string chart_ref_namespace = 3;                 // spec.chartRef.namespace
+  string chart_source_ref_kind = 4;               // spec.chart.spec.sourceRef.kind, when spec.chart is set instead of spec.chartRef
+  string chart_source_ref_name = 5;               // spec.chart.spec.sourceRef.name
+  string chart_source_ref_namespace = 6;          // spec.chart.spec.sourceRef.namespace
+  string chart_name = 7;                          // spec.chart.spec.chart
+  string chart_version = 8;                       // spec.chart.spec.version
+  string release_name = 9;                        // spec.releaseName, or the generated name when unset
+  string target_namespace = 10;                   // spec.targetNamespace
+  string storage_namespace = 11;                  // spec.storageNamespace
+  int64 interval_seconds = 12;                    // spec.interval, parsed to seconds
+  bool suspended = 13;                            // spec.suspend
+  bool ready = 14;                                // status Ready condition status == True
+  string ready_reason = 15;                       // status Ready condition reason
+  string ready_message = 16;                      // status Ready condition message
+  string last_attempted_revision = 17;            // status.lastAttemptedRevision
+  string last_attempted_revision_digest = 18;     // status.lastAttemptedRevisionDigest
+  string last_release_revision = 19;              // status.history[0].chartVersion, the most recent Helm release's chart version
+  string helm_chart = 20;                         // status.helmChart, "namespace/name" of the generated HelmChart source
+  int32 history_count = 21;                       // len(status.history)
+  int64 observed_generation = 22;                 // status.observedGeneration
+  string spec_json = 23;                          // Full spec, verbatim as ingested
+  string status_json = 24;                        // Full status, verbatim as ingested
+}
+
+// FluxGenericDetails is shared by the FluxCD kinds that get collector + storage
+// coverage but not yet a bespoke explorer detail panel: ExternalArtifact, Alert,
+// Provider, Receiver, and the Flux Operator's FluxInstance, FluxReport,
+// ResourceSetInputProvider and ResourceSet. Reused across several ResourceDetails
+// oneof fields (one message type, many field numbers) -- see FluxGitRepositoryDetails
+// etc. for the shape to split a kind into once it gets a bespoke detail panel.
+message FluxGenericDetails {
+  bool ready = 1;                                 // status Ready condition status == True, when the kind has one
+  string ready_reason = 2;                        // status Ready condition reason
+  string ready_message = 3;                       // status Ready condition message
+  bool suspended = 4;                             // spec.suspend, when the kind has one (Alert, Provider, Receiver)
+  int64 observed_generation = 5;                  // status.observedGeneration
+  string spec_json = 6;                           // Full spec, verbatim as ingested
+  string status_json = 7;                         // Full status, verbatim as ingested
+}
+
+// FlaggerObjectReference is the one shape shared by every object pointer Flagger
+// uses: Canary spec.targetRef and spec.autoscalerRef, a canary metric
+// templateRef (to a MetricTemplate) and a canary alert providerRef (to an
+// AlertProvider). Upstream spells these as four different Go types
+// (LocalObjectReference, AutoscalerRefernce -- the upstream spelling is missing
+// an e -- and CrossNamespaceObjectReference) that differ only in whether
+// namespace is present, so they collapse to one message here rather than four
+// near-identical ones.
+//
+// namespace is empty when the reference is namespace-local, meaning it resolves
+// in the Canary object own namespace. api_version and kind are empty when the
+// author omitted them and the controller applied its default.
+message FlaggerObjectReference {
+  string api_version = 1;                         // apiVersion, e.g. apps/v1
+  string kind = 2;                                // kind, e.g. Deployment, HorizontalPodAutoscaler, MetricTemplate, AlertProvider
+  string name = 3;                                // name, the only field upstream marks required
+  string namespace = 4;                           // namespace, only on the cross-namespace reference types; empty means same namespace as the Canary
+}
+
+// FlaggerGatewayRef is one entry of Canary spec.service.gatewayRefs. This is a
+// Gateway API ParentReference, NOT one of the Flagger reference types, which is
+// why it is a separate message from FlaggerObjectReference: it carries group,
+// section_name and port and has no apiVersion.
+//
+// RELATION NOTE: Gateway and HTTPRoute are not kinds dakr collects, so these are
+// reference TEXT only. The web layer must render them as plain text and must not
+// link them to an explorer row -- there is no row to link to.
+message FlaggerGatewayRef {
+  string group = 1;                               // parentRef.group; the controller defaults an omitted value to gateway.networking.k8s.io
+  string kind = 2;                                // parentRef.kind; the controller defaults an omitted value to Gateway
+  string namespace = 3;                           // parentRef.namespace; empty means the Canary own namespace
+  string name = 4;                                // parentRef.name, the only required field
+  string section_name = 5;                        // parentRef.sectionName, e.g. a named listener on the Gateway
+  int32 port = 6;                                 // parentRef.port; 0 means unset, which is the common case
+}
+
+// FlaggerCanaryMetric is one entry of the effective canary analysis metrics list
+// (see FlaggerCanaryDetails.analysis_* for which of the two analysis blocks the
+// list came from).
+//
+// RESOLUTION RULE for the two deprecated/replacement pairs on this type, applied
+// once at ingest so readers never see both halves:
+//   - thresholdRange.min / thresholdRange.max win over the deprecated scalar
+//     metric threshold. When only the scalar is set it is carried in
+//     threshold_max, because the scalar upstream meaning is an upper bound.
+//   - templateRef wins over the deprecated inline query. template_ref is set
+//     only when the metric actually points at a MetricTemplate; a metric using
+//     the deprecated inline query leaves template_ref unset and the query text
+//     stays visible only in spec_json.
+message FlaggerCanaryMetric {
+  string name = 1;                                // metric name, e.g. request-success-rate
+  string interval = 2;                            // metric interval as authored, e.g. 1m; empty means the analysis interval applies
+  // Lower bound from thresholdRange.min. Optional because 0 is a legitimate
+  // bound and must stay distinguishable from absent -- the live podinfo Canary
+  // sets only a max.
+  optional double threshold_min = 3;
+  // Upper bound from thresholdRange.max, or the deprecated scalar threshold when
+  // no range is set. Same absent-vs-zero reasoning as threshold_min.
+  optional double threshold_max = 4;
+  FlaggerObjectReference template_ref = 5;        // templateRef, resolving to a MetricTemplate; unset when the metric is built in or uses the deprecated inline query
+}
+
+// FlaggerCanaryAlert is one entry of the effective canary analysis alerts list.
+message FlaggerCanaryAlert {
+  string name = 1;                                // alert name
+  // severity as authored: info, warn or error. Empty is a real authored value
+  // upstream and means the provider default applies, so render it as the default
+  // rather than as unknown.
+  string severity = 2;
+  FlaggerObjectReference provider_ref = 3;        // providerRef, resolving to an AlertProvider
+}
+
+// FlaggerCanaryWebhook is one entry of the effective canary analysis webhooks
+// list. The webhook metadata map is deliberately not lifted: it is arbitrary
+// operator-supplied key/value text and stays in spec_json.
+message FlaggerCanaryWebhook {
+  string name = 1;                                // webhook name
+  string type = 2;                                // hook type: rollout, pre-rollout, post-rollout, confirm-rollout, confirm-promotion, event, rollback or confirm-traffic-increase
+  // AUTHZ: free text a cluster operator wrote. Frequently an in-cluster URL that
+  // names internal services and may carry a token in its query string, so it is
+  // droppable in demo mode.
+  string url = 3;
+  string timeout = 4;                             // webhook timeout as authored, e.g. 30s
+  bool mute_alert = 5;                            // muteAlert: suppress alerts for this webhook failures
+  int32 retries = 6;                              // retries; 0 means unset
+  bool disable_tls = 7;                           // disableTLS
+}
+
+// FlaggerCanaryDetails contains detailed Flagger Canary information for
+// drill-down (flagger.app/v1beta1). A Canary runs no pods: it drives the primary
+// and canary copies of the workload named by target_ref.
+message FlaggerCanaryDetails {
+  // status.phase: where the rollout sits in the state machine right now. One of
+  // Initializing, Initialized, Waiting, Progressing, WaitingPromotion,
+  // Promoting, Finalising (British spelling, as upstream), Succeeded, Failed,
+  // Terminating, Terminated. The CRD schema also permits empty, which means the
+  // controller has not reconciled the object yet.
+  //
+  // This answers "what is happening right now". It does NOT on its own answer
+  // "did my last rollout promote or roll back" -- for that, read promoted_reason
+  // and promoted_message below.
+  string phase = 1;
+  // The Promoted condition status: True, False or Unknown. Promoted is the only
+  // condition type Flagger sets, and it -- not phase -- carries the outcome of
+  // the most recent analysis.
+  string promoted_status = 2;
+  // The Promoted condition reason. This is the field that answers "did my canary
+  // promote or roll back": it mirrors the terminal phase value of the last
+  // completed rollout even after phase has moved on.
+  string promoted_reason = 3;
+  // The Promoted condition message, e.g. a sentence saying the canary analysis
+  // completed and promotion finished, or which metric check failed.
+  //
+  // AUTHZ: free text the Flagger controller wrote. It can quote workload names,
+  // metric queries and provider errors, so it is droppable in demo mode.
+  string promoted_message = 4;
+  google.protobuf.Timestamp last_transition_time = 5; // status.conditions Promoted lastTransitionTime: when the outcome above last changed
+  int32 canary_weight = 6;                        // status.canaryWeight: percent of traffic currently on the canary. Meaningless in iteration mode, where analysis_iterations drives the rollout instead
+  int32 failed_checks = 7;                        // status.failedChecks: consecutive failed metric checks so far, compared against analysis_threshold
+  int32 iterations = 8;                           // status.iterations: iterations completed so far, in iteration (blue/green) mode
+  string last_applied_spec = 9;                   // status.lastAppliedSpec: hash of the target workload spec the canary last applied
+  string last_promoted_spec = 10;                 // status.lastPromotedSpec: hash of the target workload spec last promoted to primary
+  string session_affinity_cookie = 11;            // status.sessionAffinityCookie: the live cookie pinning a session to the canary, when session affinity is configured
+  // spec.provider, e.g. istio, nginx, gatewayapi, kubernetes. The value may carry
+  // a version suffix such as gatewayapi:v1, so treat it as free text, not a
+  // closed set.
+  //
+  // EMPTY IS MEANINGFUL AND IS NOT UNKNOWN: an omitted provider means the Canary
+  // inherits the Flagger controller global mesh-provider flag. Render empty as
+  // the controller default, never as N/A or unknown.
+  string provider = 12;
+  // spec.progressDeadlineSeconds. Optional because upstream defaults it to 600
+  // when omitted, and absent must stay distinguishable from an explicit 0 (which
+  // would mean no progress is ever tolerated).
+  optional int32 progress_deadline_seconds = 13;
+  bool skip_analysis = 14;                        // spec.skipAnalysis: promote straight to primary without running the analysis
+  bool suspend = 15;                              // spec.suspend: the controller ignores this Canary entirely
+  bool revert_on_deletion = 16;                   // spec.revertOnDeletion: restore the target workload when the Canary is deleted
+  FlaggerObjectReference target_ref = 17;         // spec.targetRef: the workload this Canary drives
+  FlaggerObjectReference autoscaler_ref = 18;     // spec.autoscalerRef: the HPA or ScaledObject moved onto the primary copy; unset when the workload has no autoscaler
+  // spec.service.port. Optional because 0 is what an author writing no port
+  // leaves behind and 0 is not a valid port, so absent carries real information.
+  optional int32 service_port = 19;
+  // spec.service.targetPort, rendered as text. The upstream type is an
+  // IntOrString, so this is either a number or a named container port; the web
+  // layer must not assume it parses as an integer.
+  string service_target_port = 20;
+  string service_port_name = 21;                  // spec.service.portName, e.g. http
+  repeated string service_hosts = 22;             // spec.service.hosts
+  bool service_headless = 23;                     // spec.service.headless
+  bool service_port_discovery = 24;               // spec.service.portDiscovery
+  string service_timeout = 25;                    // spec.service.timeout as authored, e.g. 5s
+  // spec.service.gatewayRefs. Reference text only -- Gateway and HTTPRoute are
+  // not kinds dakr collects, so these must not be rendered as links.
+  repeated FlaggerGatewayRef gateway_refs = 26;
+  // Every analysis_* field below, and the metrics, alerts and webhooks lists,
+  // come from ONE effective analysis block: spec.analysis, falling back to the
+  // deprecated spec.canaryAnalysis when spec.analysis is unset. That mirrors the
+  // upstream GetAnalysis() accessor. Readers see one resolved analysis and never
+  // both, so there is no second set of legacy fields to reconcile.
+  string analysis_interval = 27;                  // analysis.interval as authored, e.g. 1m: how often a metric check runs
+  int32 analysis_threshold = 28;                  // analysis.threshold: how many failed checks are tolerated before rollback
+  int32 analysis_iterations = 29;                 // analysis.iterations: total iterations in blue/green or A/B mode; 0 means weight-based progressive traffic shifting instead
+  int32 analysis_max_weight = 30;                 // analysis.maxWeight: canary traffic percent at which promotion happens
+  int32 analysis_step_weight = 31;                // analysis.stepWeight: percent added to the canary each interval
+  // analysis.stepWeights: an explicit, non-uniform traffic ramp. Set instead of
+  // analysis_step_weight, never alongside it, so a zero analysis_step_weight
+  // with a non-empty list here is a configured canary, not an unconfigured one.
+  repeated int32 analysis_step_weights = 32;
+  int32 analysis_step_weight_promotion = 33;      // analysis.stepWeightPromotion: percent added to the primary each interval while promoting
+  bool analysis_mirror = 34;                      // analysis.mirror: mirror traffic to the canary instead of shifting it
+  // analysis.primaryReadyThreshold: percent of primary pods that must be ready.
+  // Optional because upstream models it as a pointer and 0 is a meaningful
+  // explicit value.
+  optional int32 primary_ready_threshold = 35;
+  // analysis.canaryReadyThreshold, same absent-vs-zero reasoning as
+  // primary_ready_threshold.
+  optional int32 canary_ready_threshold = 36;
+  string session_affinity_cookie_name = 37;       // analysis.sessionAffinity.cookieName: the configured cookie name, as opposed to session_affinity_cookie, which is the live value
+  repeated FlaggerCanaryMetric metrics = 38;      // analysis.metrics, in authored order
+  repeated FlaggerCanaryAlert alerts = 39;        // analysis.alerts, in authored order
+  repeated FlaggerCanaryWebhook webhooks = 40;    // analysis.webhooks, in authored order
+  // Full spec, verbatim as ingested (not re-derived from the fields above), so a
+  // field not lifted into this message is still visible.
+  //
+  // Carried on BOTH the paginated list path and the GetWorkload drawer path: the
+  // blob is small and bounded, measured at 213 B and 1128 B on the two live
+  // Canary objects, so it needs no split populator the way a CRD spec does.
+  //
+  // AUTHZ: free text an operator wrote, including webhook URLs and metric
+  // queries. Droppable in demo mode.
+  string spec_json = 41;
+  // Full status, verbatim as ingested. On both the list and detail paths for the
+  // same reason as spec_json -- measured at 425 B on the live objects.
+  //
+  // AUTHZ: contains the controller condition messages. Droppable in demo mode.
+  string status_json = 42;
+}
+
+// FlaggerMetricTemplateDetails contains detailed Flagger MetricTemplate
+// information for drill-down (flagger.app/v1beta1). A MetricTemplate is a named,
+// reusable query a Canary analysis metric references by templateRef; it runs no
+// pods and has no spec.suspend.
+message FlaggerMetricTemplateDetails {
+  string provider_type = 1;                       // spec.provider.type, e.g. prometheus, datadog, cloudwatch, newrelic
+  // spec.provider.address: the metrics backend URL.
+  //
+  // AUTHZ: free text an operator wrote, typically an internal service address.
+  // Droppable in demo mode.
+  string provider_address = 2;
+  string provider_region = 3;                     // spec.provider.region, for the cloud providers that need one
+  bool provider_insecure_skip_verify = 4;         // spec.provider.insecureSkipVerify: TLS verification disabled against the backend
+  string provider_secret_name = 5;                // spec.provider.secretRef.name: the Secret holding the backend credentials. The name only -- no secret content is ever read
+  // spec.query: the query executed against the provider.
+  //
+  // AUTHZ: free text an operator wrote. Queries routinely embed namespace,
+  // workload and label names, so this is droppable in demo mode.
+  string query = 6;
+  string ready_status = 7;                        // status.conditions Ready status: True, False or Unknown. Set when the controller has validated the template
+  string ready_reason = 8;                        // status.conditions Ready reason
+  // status.conditions Ready message.
+  //
+  // AUTHZ: free text the controller wrote, and on a validation failure it quotes
+  // the query back. Droppable in demo mode.
+  string ready_message = 9;
+  // Full spec, verbatim as ingested. Carried on both the paginated list path and
+  // the GetWorkload drawer path: measured at 555 B on the live object, small and
+  // bounded enough that no split populator is needed.
+  //
+  // AUTHZ: contains the query and the provider address. Droppable in demo mode.
+  string spec_json = 10;
+  // Full status, verbatim as ingested. On both paths, same reasoning as
+  // spec_json.
+  //
+  // AUTHZ: contains the controller condition messages. Droppable in demo mode.
+  string status_json = 11;
+}
+
+// FlaggerAlertProviderDetails contains Flagger AlertProvider information
+// (flagger.app/v1beta1). Listed tier: this kind gets explorer columns and search
+// but no bespoke detail panel yet, and it carries its own message rather than a
+// generic one so that every Flagger kind resolves through the same
+// ResourceDetails oneof and the same per-field authz path. An AlertProvider runs
+// no pods and has no spec.suspend.
+message FlaggerAlertProviderDetails {
+  string type = 1;                                // spec.type, e.g. slack, msteams, discord, rocket
+  // spec.channel: the destination channel or room.
+  //
+  // AUTHZ: free text an operator wrote, and it names an internal team channel.
+  // Droppable in demo mode.
+  string channel = 2;
+  // spec.username: the bot username messages are posted as.
+  //
+  // AUTHZ: free text an operator wrote. Droppable in demo mode.
+  string username = 3;
+  // spec.address: the webhook URL messages are posted to.
+  //
+  // AUTHZ: free text an operator wrote, and an incoming-webhook URL is itself a
+  // credential. Droppable in demo mode.
+  string address = 4;
+  // spec.proxy: the HTTP proxy used to reach the address.
+  //
+  // AUTHZ: free text an operator wrote. Droppable in demo mode.
+  string proxy = 5;
+  string secret_name = 6;                         // spec.secretRef.name: the Secret holding the provider credentials. The name only -- no secret content is ever read
+  string ready_status = 7;                        // status.conditions Ready status: True, False or Unknown
+  string ready_reason = 8;                        // status.conditions Ready reason
+  // status.conditions Ready message.
+  //
+  // AUTHZ: free text the controller wrote, and a failure message can quote the
+  // address. Droppable in demo mode.
+  string ready_message = 9;
+  // Full spec, verbatim as ingested. Carried on both the paginated list path and
+  // the GetWorkload drawer path: an AlertProvider spec is a handful of short
+  // scalars, smaller than the MetricTemplate spec measured at 555 B, so no split
+  // populator is needed.
+  //
+  // AUTHZ: contains the address, proxy, channel and username. Droppable in demo
+  // mode.
+  string spec_json = 10;
+  // Full status, verbatim as ingested. On both paths, same reasoning as
+  // spec_json.
+  //
+  // AUTHZ: contains the controller condition messages. Droppable in demo mode.
+  string status_json = 11;
+}
+
+// RuntimeClassDetails contains detailed RuntimeClass information for
+// drill-down. A RuntimeClass selects a CRI handler by name and may carry pod
+// overhead and scheduling constraints; it has no status of its own.
+message RuntimeClassDetails {
+  string handler = 1;                  // spec.handler: the CRI configuration to run pods with (e.g. runc, nvidia, kata)
+  // spec.overhead.podFixed rendered as a deterministic "cpu=250m, memory=1Gi"
+  // string (keys sorted, so one row always renders the same). Empty when the
+  // RuntimeClass declares no overhead.
+  string pod_overhead = 2;
+  // spec.scheduling.nodeSelector, one "key=value" entry per label. A pod using
+  // this RuntimeClass can only run on nodes matching all of them.
+  repeated string node_selector = 3;
+  // spec.scheduling.tolerations, one "key=value:effect" entry per toleration
+  // (operator omitted when "Exists"). Scheduling constraints a pod using this
+  // RuntimeClass gains on top of its own.
+  repeated string tolerations = 4;
+  // Full spec, verbatim as ingested. Carried on both the paginated list path
+  // and the GetWorkload drawer path: a RuntimeClass spec is a handful of short
+  // scalars, so no split populator is needed.
+  string spec_json = 5;
 }
 
 // DisruptionBlockReason is the structured classification of a consolidation / scale-down

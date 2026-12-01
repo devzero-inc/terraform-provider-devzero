@@ -112,12 +112,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		if p.TargetPercentile == nil || *p.TargetPercentile != 0.95 {
 			t.Errorf("Expected TargetPercentile=0.95, got %v", p.TargetPercentile)
 		}
-		if p.MaxScaleUpPercent == nil || *p.MaxScaleUpPercent != 50.0 {
-			t.Errorf("Expected MaxScaleUpPercent=50.0, got %v", p.MaxScaleUpPercent)
-		}
-		if p.MaxScaleDownPercent == nil || *p.MaxScaleDownPercent != 20.0 {
-			t.Errorf("Expected MaxScaleDownPercent=20.0, got %v", p.MaxScaleDownPercent)
-		}
 		if p.LimitsRemovalEnabled {
 			t.Error("Expected LimitsRemovalEnabled=false")
 		}
@@ -158,12 +152,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		if p.TargetPercentile != nil {
 			t.Errorf("Expected nil TargetPercentile, got %v", p.TargetPercentile)
 		}
-		if p.MaxScaleUpPercent != nil {
-			t.Errorf("Expected nil MaxScaleUpPercent, got %v", p.MaxScaleUpPercent)
-		}
-		if p.MaxScaleDownPercent != nil {
-			t.Errorf("Expected nil MaxScaleDownPercent, got %v", p.MaxScaleDownPercent)
-		}
 	})
 
 	t.Run("ResourceRuleConfigFromProto_AllFields", func(t *testing.T) {
@@ -171,8 +159,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		maxReq := int64(4000)
 		limitMul := float32(1.5)
 		targetPct := float32(0.95)
-		scaleUp := float32(50.0)
-		scaleDown := float32(20.0)
 
 		p := &apiv1.ResourceRuleConfig{
 			Enabled:                 true,
@@ -181,8 +167,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 			LimitMultiplier:         &limitMul,
 			LimitsAdjustmentEnabled: true,
 			TargetPercentile:        &targetPct,
-			MaxScaleUpPercent:       &scaleUp,
-			MaxScaleDownPercent:     &scaleDown,
 			LimitsRemovalEnabled:    false,
 		}
 
@@ -208,12 +192,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		if m.TargetPercentile.ValueFloat32() != 0.95 {
 			t.Errorf("Expected TargetPercentile=0.95, got %f", m.TargetPercentile.ValueFloat32())
 		}
-		if m.MaxScaleUpPercent.ValueFloat32() != 50.0 {
-			t.Errorf("Expected MaxScaleUpPercent=50.0, got %f", m.MaxScaleUpPercent.ValueFloat32())
-		}
-		if m.MaxScaleDownPercent.ValueFloat32() != 20.0 {
-			t.Errorf("Expected MaxScaleDownPercent=20.0, got %f", m.MaxScaleDownPercent.ValueFloat32())
-		}
 	})
 
 	t.Run("ResourceRuleConfigFromProto_Nil", func(t *testing.T) {
@@ -223,7 +201,7 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 	})
 
 	t.Run("ResourceRuleConfigFromProto_NilOptionals", func(t *testing.T) {
-		p := &apiv1.ResourceRuleConfig{Enabled: false}
+		p := &apiv1.ResourceRuleConfig{Enabled: true}
 		m := resourceRuleConfigFromProto(p)
 		if m == nil {
 			t.Fatal("Expected non-nil model")
@@ -239,314 +217,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		}
 		if !m.TargetPercentile.IsNull() {
 			t.Error("Expected TargetPercentile to be null")
-		}
-		if !m.MaxScaleUpPercent.IsNull() {
-			t.Error("Expected MaxScaleUpPercent to be null")
-		}
-		if !m.MaxScaleDownPercent.IsNull() {
-			t.Error("Expected MaxScaleDownPercent to be null")
-		}
-	})
-
-	// ---------- HPARuleConfigModel ----------
-
-	t.Run("HPARuleConfigModel_ToProto_AllFields", func(t *testing.T) {
-		m := &HPARuleConfigModel{
-			Enabled:                 types.BoolValue(true),
-			MinReplicas:             types.Int32Value(2),
-			MaxReplicas:             types.Int32Value(10),
-			MaxReplicaChangePercent: types.Float32Value(50.0),
-		}
-
-		p := m.toProto()
-		if p == nil {
-			t.Fatal("Expected non-nil proto")
-		}
-		if !p.Enabled {
-			t.Error("Expected Enabled=true")
-		}
-		if p.MinReplicas == nil || *p.MinReplicas != 2 {
-			t.Errorf("Expected MinReplicas=2, got %v", p.MinReplicas)
-		}
-		if p.MaxReplicas == nil || *p.MaxReplicas != 10 {
-			t.Errorf("Expected MaxReplicas=10, got %v", p.MaxReplicas)
-		}
-		if p.MaxReplicaChangePercent == nil || *p.MaxReplicaChangePercent != 50.0 {
-			t.Errorf("Expected MaxReplicaChangePercent=50.0, got %v", p.MaxReplicaChangePercent)
-		}
-	})
-
-	t.Run("HPARuleConfigModel_ToProto_NilWhenNil", func(t *testing.T) {
-		var m *HPARuleConfigModel
-		if m.toProto() != nil {
-			t.Error("Expected nil proto from nil model")
-		}
-	})
-
-	t.Run("HPARuleConfigFromProto_AllFields", func(t *testing.T) {
-		minR := int32(2)
-		maxR := int32(10)
-		maxChange := float32(50.0)
-
-		p := &apiv1.HPARuleConfig{
-			Enabled:                 true,
-			MinReplicas:             &minR,
-			MaxReplicas:             &maxR,
-			MaxReplicaChangePercent: &maxChange,
-		}
-
-		m := hpaRuleConfigFromProto(p)
-		if m == nil {
-			t.Fatal("Expected non-nil model")
-		}
-		if !m.Enabled.ValueBool() {
-			t.Error("Expected Enabled=true")
-		}
-		if m.MinReplicas.ValueInt32() != 2 {
-			t.Errorf("Expected MinReplicas=2, got %d", m.MinReplicas.ValueInt32())
-		}
-		if m.MaxReplicas.ValueInt32() != 10 {
-			t.Errorf("Expected MaxReplicas=10, got %d", m.MaxReplicas.ValueInt32())
-		}
-		if m.MaxReplicaChangePercent.ValueFloat32() != 50.0 {
-			t.Errorf("Expected MaxReplicaChangePercent=50.0, got %f", m.MaxReplicaChangePercent.ValueFloat32())
-		}
-	})
-
-	t.Run("HPARuleConfigFromProto_Nil", func(t *testing.T) {
-		if hpaRuleConfigFromProto(nil) != nil {
-			t.Error("Expected nil model from nil proto")
-		}
-	})
-
-	t.Run("HPARuleConfigModel_ToProto_NewFields", func(t *testing.T) {
-		formula := "0.6*cpu + 0.4*memory"
-		m := &HPARuleConfigModel{
-			Enabled:                  types.BoolValue(true),
-			MinReplicas:              types.Int32Value(1),
-			MaxReplicas:              types.Int32Value(5),
-			MaxReplicaChangePercent:  types.Float32Null(),
-			ScaleDownCooldownSeconds: types.Int32Value(300),
-			CompositeFormula:         types.StringValue(formula),
-			Metrics: []HPAMetricTriggerModel{
-				{
-					Type:              types.StringValue("prometheus"),
-					TargetUtilization: types.StringNull(),
-					TargetValue:       types.StringValue("100"),
-					Weight:            types.StringValue("0.5"),
-					Metadata:          types.MapNull(types.StringType),
-					ServerAddress:     types.StringNull(),
-					Query:             types.StringNull(),
-				},
-			},
-			Fallback: &HPAFallbackModel{
-				Replicas:         types.Int32Value(2),
-				Behavior:         types.StringValue("currentReplicasIfHigher"),
-				FailureThreshold: types.Int32Value(3),
-			},
-			Behavior: &HPABehaviorModel{
-				ScaleUp: &HPAScalingRulesModel{
-					StabilizationWindowSeconds: types.Int32Value(0),
-					SelectPolicy:               types.StringValue("Max"),
-					Policies: []HPAScalingPolicyModel{
-						{
-							Type:          types.StringValue("Percent"),
-							Value:         types.Int32Value(100),
-							PeriodSeconds: types.Int32Value(60),
-						},
-					},
-				},
-				ScaleDown: &HPAScalingRulesModel{
-					StabilizationWindowSeconds: types.Int32Value(300),
-					SelectPolicy:               types.StringValue("Min"),
-					Policies:                   nil,
-				},
-			},
-		}
-
-		p := m.toProto()
-		if p == nil {
-			t.Fatal("Expected non-nil proto")
-		}
-		if p.ScaleDownCooldownSeconds == nil || *p.ScaleDownCooldownSeconds != 300 {
-			t.Errorf("Expected ScaleDownCooldownSeconds=300, got %v", p.ScaleDownCooldownSeconds)
-		}
-		if p.CompositeFormula == nil || *p.CompositeFormula != formula {
-			t.Errorf("Expected CompositeFormula=%q, got %v", formula, p.CompositeFormula)
-		}
-		if len(p.Metrics) != 1 {
-			t.Fatalf("Expected 1 metric trigger, got %d", len(p.Metrics))
-		}
-		if p.Metrics[0].Type != "prometheus" {
-			t.Errorf("Expected metrics[0].Type='prometheus', got %s", p.Metrics[0].Type)
-		}
-		if p.Metrics[0].TargetValue == nil || *p.Metrics[0].TargetValue != "100" {
-			t.Errorf("Expected metrics[0].TargetValue='100', got %v", p.Metrics[0].TargetValue)
-		}
-		if p.Metrics[0].Weight == nil || *p.Metrics[0].Weight != "0.5" {
-			t.Errorf("Expected metrics[0].Weight='0.5', got %v", p.Metrics[0].Weight)
-		}
-		if p.Fallback == nil {
-			t.Fatal("Expected non-nil Fallback")
-		}
-		if p.Fallback.Replicas != 2 {
-			t.Errorf("Expected Fallback.Replicas=2, got %d", p.Fallback.Replicas)
-		}
-		if p.Fallback.Behavior != "currentReplicasIfHigher" {
-			t.Errorf("Expected Fallback.Behavior='currentReplicasIfHigher', got %s", p.Fallback.Behavior)
-		}
-		if p.Fallback.FailureThreshold != 3 {
-			t.Errorf("Expected Fallback.FailureThreshold=3, got %d", p.Fallback.FailureThreshold)
-		}
-		if p.Behavior == nil {
-			t.Fatal("Expected non-nil Behavior")
-		}
-		if p.Behavior.ScaleUp == nil {
-			t.Fatal("Expected non-nil ScaleUp")
-		}
-		if p.Behavior.ScaleUp.SelectPolicy != "Max" {
-			t.Errorf("Expected ScaleUp.SelectPolicy='Max', got %s", p.Behavior.ScaleUp.SelectPolicy)
-		}
-		if len(p.Behavior.ScaleUp.Policies) != 1 {
-			t.Fatalf("Expected 1 scaleUp policy, got %d", len(p.Behavior.ScaleUp.Policies))
-		}
-		if p.Behavior.ScaleUp.Policies[0].Type != "Percent" {
-			t.Errorf("Expected policy.Type='Percent', got %s", p.Behavior.ScaleUp.Policies[0].Type)
-		}
-		if p.Behavior.ScaleUp.Policies[0].Value != 100 {
-			t.Errorf("Expected policy.Value=100, got %d", p.Behavior.ScaleUp.Policies[0].Value)
-		}
-		if p.Behavior.ScaleDown == nil {
-			t.Fatal("Expected non-nil ScaleDown")
-		}
-		if p.Behavior.ScaleDown.StabilizationWindowSeconds != 300 {
-			t.Errorf("Expected ScaleDown.StabilizationWindowSeconds=300, got %d", p.Behavior.ScaleDown.StabilizationWindowSeconds)
-		}
-	})
-
-	t.Run("HPARuleConfigFromProto_NewFields", func(t *testing.T) {
-		cooldown := int32(300)
-		formula := "0.6*cpu + 0.4*memory"
-		targetVal := "100"
-		weight := "0.5"
-
-		p := &apiv1.HPARuleConfig{
-			Enabled:                  true,
-			ScaleDownCooldownSeconds: &cooldown,
-			CompositeFormula:         &formula,
-			Metrics: []*apiv1.HPAMetricTrigger{
-				{Type: "prometheus", TargetValue: &targetVal, Weight: &weight},
-			},
-			Fallback: &apiv1.HPAFallback{
-				Replicas:         2,
-				Behavior:         "currentReplicasIfHigher",
-				FailureThreshold: 3,
-			},
-			Behavior: &apiv1.HPABehavior{
-				ScaleUp: &apiv1.HPAScalingRules{
-					SelectPolicy: "Max",
-					Policies: []*apiv1.HPAScalingPolicy{
-						{Type: "Percent", Value: 100, PeriodSeconds: 60},
-					},
-				},
-				ScaleDown: &apiv1.HPAScalingRules{
-					StabilizationWindowSeconds: 300,
-					SelectPolicy:               "Min",
-				},
-			},
-		}
-
-		m := hpaRuleConfigFromProto(p)
-		if m == nil {
-			t.Fatal("Expected non-nil model")
-		}
-		if m.ScaleDownCooldownSeconds.ValueInt32() != 300 {
-			t.Errorf("Expected ScaleDownCooldownSeconds=300, got %d", m.ScaleDownCooldownSeconds.ValueInt32())
-		}
-		if m.CompositeFormula.ValueString() != formula {
-			t.Errorf("Expected CompositeFormula=%q, got %s", formula, m.CompositeFormula.ValueString())
-		}
-		if len(m.Metrics) != 1 {
-			t.Fatalf("Expected 1 metric, got %d", len(m.Metrics))
-		}
-		if m.Metrics[0].Type.ValueString() != "prometheus" {
-			t.Errorf("Expected metrics[0].Type='prometheus', got %s", m.Metrics[0].Type.ValueString())
-		}
-		if m.Metrics[0].TargetValue.ValueString() != "100" {
-			t.Errorf("Expected metrics[0].TargetValue='100', got %s", m.Metrics[0].TargetValue.ValueString())
-		}
-		if m.Fallback == nil {
-			t.Fatal("Expected non-nil Fallback")
-		}
-		if m.Fallback.Replicas.ValueInt32() != 2 {
-			t.Errorf("Expected Fallback.Replicas=2, got %d", m.Fallback.Replicas.ValueInt32())
-		}
-		if m.Fallback.Behavior.ValueString() != "currentReplicasIfHigher" {
-			t.Errorf("Expected Fallback.Behavior='currentReplicasIfHigher', got %s", m.Fallback.Behavior.ValueString())
-		}
-		if m.Fallback.FailureThreshold.ValueInt32() != 3 {
-			t.Errorf("Expected Fallback.FailureThreshold=3, got %d", m.Fallback.FailureThreshold.ValueInt32())
-		}
-		if m.Behavior == nil {
-			t.Fatal("Expected non-nil Behavior")
-		}
-		if m.Behavior.ScaleUp == nil {
-			t.Fatal("Expected non-nil ScaleUp")
-		}
-		if m.Behavior.ScaleUp.SelectPolicy.ValueString() != "Max" {
-			t.Errorf("Expected ScaleUp.SelectPolicy='Max', got %s", m.Behavior.ScaleUp.SelectPolicy.ValueString())
-		}
-		if len(m.Behavior.ScaleUp.Policies) != 1 {
-			t.Fatalf("Expected 1 scaleUp policy, got %d", len(m.Behavior.ScaleUp.Policies))
-		}
-		if m.Behavior.ScaleUp.Policies[0].Type.ValueString() != "Percent" {
-			t.Errorf("Expected policy.Type='Percent', got %s", m.Behavior.ScaleUp.Policies[0].Type.ValueString())
-		}
-		if m.Behavior.ScaleDown == nil {
-			t.Fatal("Expected non-nil ScaleDown")
-		}
-		if m.Behavior.ScaleDown.StabilizationWindowSeconds.ValueInt32() != 300 {
-			t.Errorf("Expected ScaleDown.StabilizationWindowSeconds=300, got %d", m.Behavior.ScaleDown.StabilizationWindowSeconds.ValueInt32())
-		}
-	})
-
-	t.Run("HPARuleConfig_NilFallback_NilBehavior_ToProto", func(t *testing.T) {
-		m := &HPARuleConfigModel{
-			Enabled:  types.BoolValue(true),
-			Fallback: nil,
-			Behavior: nil,
-		}
-		p := m.toProto()
-		if p.Fallback != nil {
-			t.Error("Expected nil Fallback in proto")
-		}
-		if p.Behavior != nil {
-			t.Error("Expected nil Behavior in proto")
-		}
-	})
-
-	t.Run("HPARuleConfig_EmptyMetrics_ToProto", func(t *testing.T) {
-		m := &HPARuleConfigModel{
-			Enabled: types.BoolValue(true),
-			Metrics: nil,
-		}
-		p := m.toProto()
-		if len(p.Metrics) != 0 {
-			t.Errorf("Expected empty Metrics, got %d", len(p.Metrics))
-		}
-	})
-
-	t.Run("HPARuleConfig_NilMetrics_FromProto", func(t *testing.T) {
-		p := &apiv1.HPARuleConfig{Enabled: true, Metrics: nil}
-		m := hpaRuleConfigFromProto(p)
-		if len(m.Metrics) != 0 {
-			t.Errorf("Expected empty Metrics, got %d", len(m.Metrics))
-		}
-		if m.Behavior != nil {
-			t.Error("Expected nil Behavior")
-		}
-		if m.Fallback != nil {
-			t.Error("Expected nil Fallback")
 		}
 	})
 
@@ -881,13 +551,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		if req.Name != "my-api" {
 			t.Errorf("Expected Name='my-api', got %s", req.Name)
 		}
-		if !req.AutoGenerate {
-			t.Error("Expected AutoGenerate=true")
-		}
-		// When auto_generate=true, Fields should be nil
-		if req.Fields != nil {
-			t.Error("Expected Fields=nil when auto_generate=true")
-		}
 	})
 
 	t.Run("WorkloadRuleResourceModel_ToProto_ManualFields", func(t *testing.T) {
@@ -942,17 +605,11 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		if req == nil {
 			t.Fatal("Expected non-nil request")
 		}
-		if req.AutoGenerate {
-			t.Error("Expected AutoGenerate=false")
-		}
 		if req.Fields == nil {
 			t.Fatal("Expected non-nil Fields when auto_generate=false")
 		}
 		if len(req.Fields.ActionTriggers) != 1 || req.Fields.ActionTriggers[0] != apiv1.ActionTrigger_ACTION_TRIGGER_ON_SCHEDULE {
 			t.Errorf("Expected ActionTriggers=[ON_SCHEDULE], got %v", req.Fields.ActionTriggers)
-		}
-		if req.Fields.StartupPeriodSeconds == nil || *req.Fields.StartupPeriodSeconds != 300 {
-			t.Errorf("Expected StartupPeriodSeconds=300, got %v", req.Fields.StartupPeriodSeconds)
 		}
 		if req.Fields.CronSchedule == nil || *req.Fields.CronSchedule != "0 2 * * *" {
 			t.Errorf("Expected CronSchedule='0 2 * * *', got %v", req.Fields.CronSchedule)
@@ -969,9 +626,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		if req.Fields.UseInPlaceVerticalScaling != true {
 			t.Error("Expected UseInPlaceVerticalScaling=true")
 		}
-		if req.Fields.DefragmentationSchedule != nil {
-			t.Errorf("Expected nil DefragmentationSchedule, got %v", req.Fields.DefragmentationSchedule)
-		}
 	})
 
 	// ---------- WorkloadRuleResourceModel.fromProto ----------
@@ -980,15 +634,14 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		cronSchedule := "0 2 * * *"
 		startupPeriod := int64(300)
 		cooldown := int32(60)
-		defragSchedule := "0 3 * * 0"
 
 		r := &apiv1.WorkloadRule{
-			RuleId:        "rule-001",
-			ClusterId:     "cluster-abc",
-			Namespace:     "production",
-			Kind:          "Deployment",
-			Name:          "my-api",
-			CurrentSource: "manual",
+			RuleId:    "rule-001",
+			ClusterId: "cluster-abc",
+			Namespace: "production",
+			Kind:      "Deployment",
+			Name:      "my-api",
+			ManagedBy: apiv1.WorkloadRuleManager_WORKLOAD_RULE_MANAGER_IAC,
 			ActionTriggers: []apiv1.ActionTrigger{
 				apiv1.ActionTrigger_ACTION_TRIGGER_ON_DETECTION,
 			},
@@ -999,8 +652,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 				apiv1.WorkloadDetectionTrigger_DETECTION_TRIGGER_POD_CREATION,
 				apiv1.WorkloadDetectionTrigger_DETECTION_TRIGGER_POD_UPDATE,
 			},
-			SchedulerPlugins:          []string{"binpacking"},
-			DefragmentationSchedule:   &defragSchedule,
 			LiveMigrationEnabled:      true,
 			UseInPlaceVerticalScaling: false,
 		}
@@ -1026,9 +677,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		if m.CooldownMinutes.ValueInt32() != 60 {
 			t.Errorf("Expected CooldownMinutes=60, got %d", m.CooldownMinutes.ValueInt32())
 		}
-		if m.DefragmentationSchedule.ValueString() != "0 3 * * 0" {
-			t.Errorf("Expected DefragmentationSchedule='0 3 * * 0', got %s", m.DefragmentationSchedule.ValueString())
-		}
 		if !m.LiveMigrationEnabled.ValueBool() {
 			t.Error("Expected LiveMigrationEnabled=true")
 		}
@@ -1046,20 +694,15 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 			t.Fatalf("Expected 2 detection triggers, got %v", m.DetectionTriggers)
 		}
 
-		// Verify scheduler plugins
-		if m.SchedulerPlugins.IsNull() || len(m.SchedulerPlugins.Elements()) != 1 {
-			t.Fatalf("Expected 1 scheduler plugin, got %v", m.SchedulerPlugins)
-		}
 	})
 
 	t.Run("WorkloadRuleResourceModel_FromProto_AutoOptimization", func(t *testing.T) {
 		r := &apiv1.WorkloadRule{
-			RuleId:        "rule-auto",
-			ClusterId:     "cluster-abc",
-			Namespace:     "default",
-			Kind:          "Deployment",
-			Name:          "auto-app",
-			CurrentSource: "auto_optimization",
+			RuleId:    "rule-auto",
+			ClusterId: "cluster-abc",
+			Namespace: "default",
+			Kind:      "Deployment",
+			Name:      "auto-app",
 		}
 
 		var m WorkloadRuleResourceModel
@@ -1072,12 +715,11 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 
 	t.Run("WorkloadRuleResourceModel_FromProto_NilOptionals", func(t *testing.T) {
 		r := &apiv1.WorkloadRule{
-			RuleId:        "rule-002",
-			ClusterId:     "cluster-abc",
-			Namespace:     "default",
-			Kind:          "Deployment",
-			Name:          "my-app",
-			CurrentSource: "manual",
+			RuleId:    "rule-002",
+			ClusterId: "cluster-abc",
+			Namespace: "default",
+			Kind:      "Deployment",
+			Name:      "my-app",
 		}
 
 		var m WorkloadRuleResourceModel
@@ -1112,12 +754,11 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 	t.Run("WorkloadRuleResourceModel_FromProto_WithContainers", func(t *testing.T) {
 		minReq := int64(100)
 		r := &apiv1.WorkloadRule{
-			RuleId:        "rule-003",
-			ClusterId:     "cluster-abc",
-			Namespace:     "default",
-			Kind:          "Deployment",
-			Name:          "my-app",
-			CurrentSource: "manual",
+			RuleId:    "rule-003",
+			ClusterId: "cluster-abc",
+			Namespace: "default",
+			Kind:      "Deployment",
+			Name:      "my-app",
 			Containers: []*apiv1.ContainerResourceRuleConfig{
 				{
 					ContainerName: "app",
@@ -1171,12 +812,8 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 			Namespace:            "default",
 			Kind:                 "Deployment",
 			Name:                 "my-app",
-			CurrentSource:        "manual",
 			CooldownMinutes:      &cooldown,
 			StartupPeriodSeconds: &startupPeriod,
-			CpuRule:              &apiv1.ResourceRuleConfig{Enabled: false},
-			MemoryRule:           &apiv1.ResourceRuleConfig{Enabled: false},
-			GpuRule:              &apiv1.ResourceRuleConfig{Enabled: false},
 			EmergencyResponse: &apiv1.EmergencyResponseConfig{
 				OomEnabled:           true,
 				OomMemoryMultiplier:  1.5,
@@ -1186,7 +823,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 			},
 			ActionTriggers:    []apiv1.ActionTrigger{},
 			DetectionTriggers: []apiv1.WorkloadDetectionTrigger{},
-			SchedulerPlugins:  []string{},
 		}
 
 		var data WorkloadRuleResourceModel
@@ -1263,10 +899,12 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 			Namespace:            "default",
 			Kind:                 "Deployment",
 			Name:                 "my-app",
-			CurrentSource:        "manual",
 			CooldownMinutes:      &cooldown,
 			StartupPeriodSeconds: &startupPeriod,
-			CpuRule:              &apiv1.ResourceRuleConfig{Enabled: true},
+			DefaultContainer: &apiv1.ContainerResourceRuleConfig{
+				ContainerName: "*",
+				CpuRule:       &apiv1.ContainerResourceConfig{Enabled: true},
+			},
 			EmergencyResponse: &apiv1.EmergencyResponseConfig{
 				OomEnabled:           true,
 				OomMemoryMultiplier:  1.5,
@@ -1278,7 +916,6 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 				apiv1.ActionTrigger_ACTION_TRIGGER_ON_DETECTION,
 			},
 			DetectionTriggers: []apiv1.WorkloadDetectionTrigger{},
-			SchedulerPlugins:  []string{},
 		}
 
 		var data WorkloadRuleResourceModel
@@ -1309,268 +946,36 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		}
 	})
 
-	// ---------- HPA-only config (common real-world case) ----------
+	// ---------- AutoGenerate field (IAC vs non-IAC ManagedBy) ----------
 
-	t.Run("WorkloadRuleResourceModel_ToProto_HpaOnly", func(t *testing.T) {
-		ctx := context.Background()
-		var diags diag.Diagnostics
-
-		m := &WorkloadRuleResourceModel{
-			ClusterId:    types.StringValue("cluster-1"),
-			Namespace:    types.StringValue("default"),
-			Kind:         types.StringValue("Deployment"),
-			Name:         types.StringValue("my-app"),
-			AutoGenerate: types.BoolValue(false),
-			HpaRule: &HPARuleConfigModel{
-				Enabled:     types.BoolValue(true),
-				MinReplicas: types.Int32Value(2),
-				MaxReplicas: types.Int32Value(10),
-			},
-			CpuRule:                   nil,
-			MemoryRule:                nil,
-			GpuRule:                   nil,
-			EmergencyResponse:         nil,
-			ActionTriggers:            types.ListNull(types.StringType),
-			DetectionTriggers:         types.ListNull(types.StringType),
-			SchedulerPlugins:          types.ListNull(types.StringType),
-			CooldownMinutes:           types.Int32Null(),
-			StartupPeriodSeconds:      types.Int64Null(),
-			CronSchedule:              types.StringNull(),
-			DefragmentationSchedule:   types.StringNull(),
-			LiveMigrationEnabled:      types.BoolValue(false),
-			UseInPlaceVerticalScaling: types.BoolValue(false),
-		}
-
-		req := m.toProto(ctx, &diags, "team-123", true)
-		if diags.HasError() {
-			t.Fatalf("Unexpected error: %v", diags)
-		}
-		if req.Fields == nil {
-			t.Fatal("Expected non-nil Fields")
-		}
-		if req.Fields.HpaRule == nil {
-			t.Fatal("Expected non-nil HpaRule in Fields")
-		}
-		if !req.Fields.HpaRule.Enabled {
-			t.Error("Expected HpaRule.Enabled=true")
-		}
-		if req.Fields.HpaRule.MinReplicas == nil || *req.Fields.HpaRule.MinReplicas != 2 {
-			t.Errorf("Expected MinReplicas=2, got %v", req.Fields.HpaRule.MinReplicas)
-		}
-		if req.Fields.HpaRule.MaxReplicas == nil || *req.Fields.HpaRule.MaxReplicas != 10 {
-			t.Errorf("Expected MaxReplicas=10, got %v", req.Fields.HpaRule.MaxReplicas)
-		}
-		if req.Fields.CpuRule != nil {
-			t.Error("Expected nil CpuRule in Fields")
-		}
-		if req.Fields.MemoryRule != nil {
-			t.Error("Expected nil MemoryRule in Fields")
-		}
-		if req.Fields.EmergencyResponse != nil {
-			t.Error("Expected nil EmergencyResponse in Fields")
-		}
-		if req.Fields.StartupPeriodSeconds != nil {
-			t.Error("Expected nil StartupPeriodSeconds in Fields")
-		}
-		if req.Fields.CooldownMinutes != nil {
-			t.Error("Expected nil CooldownMinutes in Fields")
-		}
-	})
-
-	t.Run("WorkloadRuleResourceModel_FromProto_WithHpaRule", func(t *testing.T) {
-		minR := int32(2)
-		maxR := int32(10)
-
+	t.Run("FromProto_AutoGenerate_IACManagedBy", func(t *testing.T) {
 		r := &apiv1.WorkloadRule{
-			RuleId:        "rule-hpa",
-			ClusterId:     "cluster-1",
-			Namespace:     "default",
-			Kind:          "Deployment",
-			Name:          "my-app",
-			CurrentSource: "manual",
-			HpaRule: &apiv1.HPARuleConfig{
-				Enabled:     true,
-				MinReplicas: &minR,
-				MaxReplicas: &maxR,
-			},
+			RuleId:    "rule-1",
+			ClusterId: "c1",
+			Namespace: "default",
+			Kind:      "Deployment",
+			Name:      "app",
+			ManagedBy: apiv1.WorkloadRuleManager_WORKLOAD_RULE_MANAGER_IAC,
 		}
-
 		var m WorkloadRuleResourceModel
 		m.fromProto(r)
-
-		if m.HpaRule == nil {
-			t.Fatal("Expected non-nil HpaRule")
-		}
-		if !m.HpaRule.Enabled.ValueBool() {
-			t.Error("Expected HpaRule.Enabled=true")
-		}
-		if m.HpaRule.MinReplicas.ValueInt32() != 2 {
-			t.Errorf("Expected MinReplicas=2, got %d", m.HpaRule.MinReplicas.ValueInt32())
-		}
-		if m.HpaRule.MaxReplicas.ValueInt32() != 10 {
-			t.Errorf("Expected MaxReplicas=10, got %d", m.HpaRule.MaxReplicas.ValueInt32())
+		if m.AutoGenerate.ValueBool() {
+			t.Error("Expected AutoGenerate=false for IAC ManagedBy")
 		}
 	})
 
-	// ---------- Source field (terraform_manual / terraform_auto) ----------
-
-	t.Run("ToProto_Source_ManualIsTerrformManual", func(t *testing.T) {
-		ctx := context.Background()
-		var diags diag.Diagnostics
-
-		m := &WorkloadRuleResourceModel{
-			ClusterId:                 types.StringValue("c1"),
-			Namespace:                 types.StringValue("default"),
-			Kind:                      types.StringValue("Deployment"),
-			Name:                      types.StringValue("app"),
-			AutoGenerate:              types.BoolValue(false),
-			ActionTriggers:            types.ListNull(types.StringType),
-			DetectionTriggers:         types.ListNull(types.StringType),
-			SchedulerPlugins:          types.ListNull(types.StringType),
-			CooldownMinutes:           types.Int32Null(),
-			StartupPeriodSeconds:      types.Int64Null(),
-			CronSchedule:              types.StringNull(),
-			DefragmentationSchedule:   types.StringNull(),
-			LiveMigrationEnabled:      types.BoolValue(false),
-			UseInPlaceVerticalScaling: types.BoolValue(false),
+	t.Run("FromProto_AutoGenerate_NonIACManagedBy", func(t *testing.T) {
+		r := &apiv1.WorkloadRule{
+			RuleId:    "rule-1",
+			ClusterId: "c1",
+			Namespace: "default",
+			Kind:      "Deployment",
+			Name:      "app",
 		}
-
-		req := m.toProto(ctx, &diags, "team-1", true)
-		if diags.HasError() {
-			t.Fatalf("Unexpected error: %v", diags)
-		}
-		if req.Source != apiv1.WorkloadRuleSource_WORKLOAD_RULE_SOURCE_TERRAFORM_MANUAL {
-			t.Errorf("Expected TERRAFORM_MANUAL, got %v", req.Source)
-		}
-	})
-
-	t.Run("ToProto_Source_AutoGenerateIsTerrformAuto", func(t *testing.T) {
-		ctx := context.Background()
-		var diags diag.Diagnostics
-
-		m := &WorkloadRuleResourceModel{
-			ClusterId:                 types.StringValue("c1"),
-			Namespace:                 types.StringValue("default"),
-			Kind:                      types.StringValue("Deployment"),
-			Name:                      types.StringValue("app"),
-			AutoGenerate:              types.BoolValue(true),
-			ActionTriggers:            types.ListNull(types.StringType),
-			DetectionTriggers:         types.ListNull(types.StringType),
-			SchedulerPlugins:          types.ListNull(types.StringType),
-			CooldownMinutes:           types.Int32Null(),
-			StartupPeriodSeconds:      types.Int64Null(),
-			CronSchedule:              types.StringNull(),
-			DefragmentationSchedule:   types.StringNull(),
-			LiveMigrationEnabled:      types.BoolValue(false),
-			UseInPlaceVerticalScaling: types.BoolValue(false),
-		}
-
-		req := m.toProto(ctx, &diags, "team-1", true)
-		if diags.HasError() {
-			t.Fatalf("Unexpected error: %v", diags)
-		}
-		if req.Source != apiv1.WorkloadRuleSource_WORKLOAD_RULE_SOURCE_TERRAFORM_AUTO {
-			t.Errorf("Expected TERRAFORM_AUTO, got %v", req.Source)
-		}
-	})
-
-	t.Run("FromProto_AutoGenerate_AllAutoSources", func(t *testing.T) {
-		autoSources := []string{"auto_optimization", "terraform_auto", "pulumi_auto"}
-		for _, src := range autoSources {
-			r := &apiv1.WorkloadRule{
-				RuleId:        "rule-1",
-				ClusterId:     "c1",
-				Namespace:     "default",
-				Kind:          "Deployment",
-				Name:          "app",
-				CurrentSource: src,
-			}
-			var m WorkloadRuleResourceModel
-			m.fromProto(r)
-			if !m.AutoGenerate.ValueBool() {
-				t.Errorf("Expected AutoGenerate=true for source %q", src)
-			}
-		}
-	})
-
-	t.Run("FromProto_AutoGenerate_AllManualSources", func(t *testing.T) {
-		manualSources := []string{"manual", "terraform_manual", "pulumi_manual", "crd", "policy"}
-		for _, src := range manualSources {
-			r := &apiv1.WorkloadRule{
-				RuleId:        "rule-1",
-				ClusterId:     "c1",
-				Namespace:     "default",
-				Kind:          "Deployment",
-				Name:          "app",
-				CurrentSource: src,
-			}
-			var m WorkloadRuleResourceModel
-			m.fromProto(r)
-			if m.AutoGenerate.ValueBool() {
-				t.Errorf("Expected AutoGenerate=false for source %q", src)
-			}
-		}
-	})
-	t.Run("HPAMetricTrigger_ServerAddress_Query_Metadata_ToProto", func(t *testing.T) {
-		addr := "http://prometheus:9090"
-		query := "rate(http_requests_total[5m])"
-		ms := []HPAMetricTriggerModel{
-			{
-				Type:          types.StringValue("prometheus"),
-				TargetValue:   types.StringValue("100"),
-				ServerAddress: types.StringValue(addr),
-				Query:         types.StringValue(query),
-				Metadata: types.MapValueMust(types.StringType, map[string]attr.Value{
-					"customKey": types.StringValue("customValue"),
-				}),
-				TargetUtilization: types.StringNull(),
-				Weight:            types.StringNull(),
-			},
-		}
-		protos := hpaMetricTriggersToProto(ms)
-		if len(protos) != 1 {
-			t.Fatalf("Expected 1 trigger, got %d", len(protos))
-		}
-		p := protos[0]
-		if p.ServerAddress == nil || *p.ServerAddress != addr {
-			t.Errorf("Expected ServerAddress=%q, got %v", addr, p.ServerAddress)
-		}
-		if p.Query == nil || *p.Query != query {
-			t.Errorf("Expected Query=%q, got %v", query, p.Query)
-		}
-		if p.Metadata["customKey"] != "customValue" {
-			t.Errorf("Expected Metadata[customKey]=customValue, got %v", p.Metadata)
-		}
-	})
-
-	t.Run("HPAMetricTrigger_ServerAddress_Query_Metadata_FromProto", func(t *testing.T) {
-		addr := "http://prometheus:9090"
-		query := "rate(http_requests_total[5m])"
-		protos := []*apiv1.HPAMetricTrigger{
-			{
-				Type:          "prometheus",
-				ServerAddress: &addr,
-				Query:         &query,
-				Metadata:      map[string]string{"customKey": "customValue"},
-			},
-		}
-		ms := hpaMetricTriggersFromProto(protos)
-		if len(ms) != 1 {
-			t.Fatalf("Expected 1 model, got %d", len(ms))
-		}
-		m := ms[0]
-		if m.ServerAddress.ValueString() != addr {
-			t.Errorf("Expected ServerAddress=%q, got %s", addr, m.ServerAddress.ValueString())
-		}
-		if m.Query.ValueString() != query {
-			t.Errorf("Expected Query=%q, got %s", query, m.Query.ValueString())
-		}
-		if m.Metadata.IsNull() {
-			t.Fatal("Expected non-null Metadata")
-		}
-		metaElems := m.Metadata.Elements()
-		if sv, ok := metaElems["customKey"].(types.String); !ok || sv.ValueString() != "customValue" {
-			t.Errorf("Expected Metadata[customKey]=customValue, got %v", metaElems)
+		var m WorkloadRuleResourceModel
+		m.fromProto(r)
+		if !m.AutoGenerate.ValueBool() {
+			t.Error("Expected AutoGenerate=true for non-IAC ManagedBy")
 		}
 	})
 }

@@ -79,10 +79,28 @@ const (
 	// K8SServiceGetNodeGroupsUtilizationProcedure is the fully-qualified name of the K8SService's
 	// GetNodeGroupsUtilization RPC.
 	K8SServiceGetNodeGroupsUtilizationProcedure = "/api.v1.K8SService/GetNodeGroupsUtilization"
+	// K8SServiceGetClusterNodeInventoryProcedure is the fully-qualified name of the K8SService's
+	// GetClusterNodeInventory RPC.
+	K8SServiceGetClusterNodeInventoryProcedure = "/api.v1.K8SService/GetClusterNodeInventory"
+	// K8SServiceGetClusterNodeFilterIndexProcedure is the fully-qualified name of the K8SService's
+	// GetClusterNodeFilterIndex RPC.
+	K8SServiceGetClusterNodeFilterIndexProcedure = "/api.v1.K8SService/GetClusterNodeFilterIndex"
 	// K8SServiceGetNodeGroupProcedure is the fully-qualified name of the K8SService's GetNodeGroup RPC.
 	K8SServiceGetNodeGroupProcedure = "/api.v1.K8SService/GetNodeGroup"
 	// K8SServiceGetNodeProcedure is the fully-qualified name of the K8SService's GetNode RPC.
 	K8SServiceGetNodeProcedure = "/api.v1.K8SService/GetNode"
+	// K8SServiceRequestNodeClaimDeletionProcedure is the fully-qualified name of the K8SService's
+	// RequestNodeClaimDeletion RPC.
+	K8SServiceRequestNodeClaimDeletionProcedure = "/api.v1.K8SService/RequestNodeClaimDeletion"
+	// K8SServiceGetNodeClaimDeletionStatusProcedure is the fully-qualified name of the K8SService's
+	// GetNodeClaimDeletionStatus RPC.
+	K8SServiceGetNodeClaimDeletionStatusProcedure = "/api.v1.K8SService/GetNodeClaimDeletionStatus"
+	// K8SServiceGetNodeClaimRefsProcedure is the fully-qualified name of the K8SService's
+	// GetNodeClaimRefs RPC.
+	K8SServiceGetNodeClaimRefsProcedure = "/api.v1.K8SService/GetNodeClaimRefs"
+	// K8SServiceRequestNodeClaimDeletionsProcedure is the fully-qualified name of the K8SService's
+	// RequestNodeClaimDeletions RPC.
+	K8SServiceRequestNodeClaimDeletionsProcedure = "/api.v1.K8SService/RequestNodeClaimDeletions"
 	// K8SServiceGetWorkloadsProcedure is the fully-qualified name of the K8SService's GetWorkloads RPC.
 	K8SServiceGetWorkloadsProcedure = "/api.v1.K8SService/GetWorkloads"
 	// K8SServiceListWorkloadsPaginatedProcedure is the fully-qualified name of the K8SService's
@@ -91,6 +109,9 @@ const (
 	// K8SServiceGetWorkloadsSummaryProcedure is the fully-qualified name of the K8SService's
 	// GetWorkloadsSummary RPC.
 	K8SServiceGetWorkloadsSummaryProcedure = "/api.v1.K8SService/GetWorkloadsSummary"
+	// K8SServiceGetWorkloadRequestTrendsProcedure is the fully-qualified name of the K8SService's
+	// GetWorkloadRequestTrends RPC.
+	K8SServiceGetWorkloadRequestTrendsProcedure = "/api.v1.K8SService/GetWorkloadRequestTrends"
 	// K8SServiceGetWorkloadProcedure is the fully-qualified name of the K8SService's GetWorkload RPC.
 	K8SServiceGetWorkloadProcedure = "/api.v1.K8SService/GetWorkload"
 	// K8SServiceGetWorkloadContainerPercentilesProcedure is the fully-qualified name of the
@@ -234,10 +255,33 @@ type K8SServiceClient interface {
 	GetAllNodeGroups(context.Context, *connect.Request[v1.GetAllNodeGroupsRequest]) (*connect.Response[v1.GetAllNodeGroupsResponse], error)
 	// GetNodeGroupsUtilization retrieves utilization data for node groups in a specific cluster.
 	GetNodeGroupsUtilization(context.Context, *connect.Request[v1.GetNodeGroupsUtilizationRequest]) (*connect.Response[v1.GetNodeGroupsUtilizationResponse], error)
+	// GetClusterNodeInventory returns the current node inventory of a cluster:
+	// one row per node pool, or one keyset page of nodes, plus a whole-cluster
+	// rollup on every response. Postgres only; nothing in it reads a time range.
+	GetClusterNodeInventory(context.Context, *connect.Request[v1.GetClusterNodeInventoryRequest]) (*connect.Response[v1.GetClusterNodeInventoryResponse], error)
+	// GetClusterNodeFilterIndex retrieves the filterable node attributes for a
+	// cluster: distinct node label sets with their per-node attribution, and the
+	// scalar spec fields of the Karpenter NodePools backing its node groups.
+	GetClusterNodeFilterIndex(context.Context, *connect.Request[v1.GetClusterNodeFilterIndexRequest]) (*connect.Response[v1.GetClusterNodeFilterIndexResponse], error)
 	// GetNodeGroup retrieves node group for a specific cluster.
 	GetNodeGroup(context.Context, *connect.Request[v1.GetNodeGroupRequest]) (*connect.Response[v1.GetNodeGroupResponse], error)
 	// GetNode retrieves detailed information for a specific node.
 	GetNode(context.Context, *connect.Request[v1.GetNodeRequest]) (*connect.Response[v1.GetNodeResponse], error)
+	// RequestNodeClaimDeletion queues a delete of the Karpenter NodeClaim that
+	// owns a live node. The operator performs the delete; poll
+	// GetNodeClaimDeletionStatus for progress.
+	RequestNodeClaimDeletion(context.Context, *connect.Request[v1.RequestNodeClaimDeletionRequest]) (*connect.Response[v1.RequestNodeClaimDeletionResponse], error)
+	// GetNodeClaimDeletionStatus returns the newest deletion request for a node.
+	GetNodeClaimDeletionStatus(context.Context, *connect.Request[v1.GetNodeClaimDeletionStatusRequest]) (*connect.Response[v1.GetNodeClaimDeletionStatusResponse], error)
+	// GetNodeClaimRefs is the batch form of the node_claim field on
+	// GetNodeResponse: one call answers "may this NodeClaim be deleted right now"
+	// for a page of nodes, so a table does not fetch a node at a time.
+	GetNodeClaimRefs(context.Context, *connect.Request[v1.GetNodeClaimRefsRequest]) (*connect.Response[v1.GetNodeClaimRefsResponse], error)
+	// RequestNodeClaimDeletions queues deletes for several nodes in one call so
+	// they reach Karpenter inside one provisioning batch window, which is what
+	// lets it consolidate rather than replace each node it loses. Refusals are
+	// reported per item; the queued items stay queued.
+	RequestNodeClaimDeletions(context.Context, *connect.Request[v1.RequestNodeClaimDeletionsRequest]) (*connect.Response[v1.RequestNodeClaimDeletionsResponse], error)
 	// GetWorkloads retrieves all workloads for a specific cluster.
 	GetWorkloads(context.Context, *connect.Request[v1.GetWorkloadsRequest]) (*connect.Response[v1.GetWorkloadsResponse], error)
 	// ListWorkloadsPaginated retrieves a single keyset-paginated page of top-level
@@ -247,6 +291,13 @@ type K8SServiceClient interface {
 	// memory/gpu top-N + other) over the full filtered workload set in one pass.
 	// Companion to ListWorkloadsPaginated for summary cards, top-N lists, treemaps.
 	GetWorkloadsSummary(context.Context, *connect.Request[v1.GetWorkloadsSummaryRequest]) (*connect.Response[v1.GetWorkloadsSummaryResponse], error)
+	// GetWorkloadRequestTrends returns CPU and memory requested over time for the
+	// same filtered top-level workload set as GetWorkloadsSummary, split into
+	// managed workloads (tracked by an enabled legacy policy target) and
+	// unmanaged ones. For managed workloads it also returns the original request:
+	// the baseline requests captured before the first DevZero change, times the
+	// pods running in each bucket.
+	GetWorkloadRequestTrends(context.Context, *connect.Request[v1.GetWorkloadRequestTrendsRequest]) (*connect.Response[v1.GetWorkloadRequestTrendsResponse], error)
 	// GetWorkload retrieves detailed information for a specific workload.
 	GetWorkload(context.Context, *connect.Request[v1.GetWorkloadRequest]) (*connect.Response[v1.GetWorkloadResponse], error)
 	// GetWorkloadContainerPercentiles retrieves per-container percentile metrics for a workload.
@@ -400,6 +451,16 @@ func NewK8SServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			baseURL+K8SServiceGetNodeGroupsUtilizationProcedure,
 			opts...,
 		),
+		getClusterNodeInventory: connect.NewClient[v1.GetClusterNodeInventoryRequest, v1.GetClusterNodeInventoryResponse](
+			httpClient,
+			baseURL+K8SServiceGetClusterNodeInventoryProcedure,
+			opts...,
+		),
+		getClusterNodeFilterIndex: connect.NewClient[v1.GetClusterNodeFilterIndexRequest, v1.GetClusterNodeFilterIndexResponse](
+			httpClient,
+			baseURL+K8SServiceGetClusterNodeFilterIndexProcedure,
+			opts...,
+		),
 		getNodeGroup: connect.NewClient[v1.GetNodeGroupRequest, v1.GetNodeGroupResponse](
 			httpClient,
 			baseURL+K8SServiceGetNodeGroupProcedure,
@@ -408,6 +469,26 @@ func NewK8SServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 		getNode: connect.NewClient[v1.GetNodeRequest, v1.GetNodeResponse](
 			httpClient,
 			baseURL+K8SServiceGetNodeProcedure,
+			opts...,
+		),
+		requestNodeClaimDeletion: connect.NewClient[v1.RequestNodeClaimDeletionRequest, v1.RequestNodeClaimDeletionResponse](
+			httpClient,
+			baseURL+K8SServiceRequestNodeClaimDeletionProcedure,
+			opts...,
+		),
+		getNodeClaimDeletionStatus: connect.NewClient[v1.GetNodeClaimDeletionStatusRequest, v1.GetNodeClaimDeletionStatusResponse](
+			httpClient,
+			baseURL+K8SServiceGetNodeClaimDeletionStatusProcedure,
+			opts...,
+		),
+		getNodeClaimRefs: connect.NewClient[v1.GetNodeClaimRefsRequest, v1.GetNodeClaimRefsResponse](
+			httpClient,
+			baseURL+K8SServiceGetNodeClaimRefsProcedure,
+			opts...,
+		),
+		requestNodeClaimDeletions: connect.NewClient[v1.RequestNodeClaimDeletionsRequest, v1.RequestNodeClaimDeletionsResponse](
+			httpClient,
+			baseURL+K8SServiceRequestNodeClaimDeletionsProcedure,
 			opts...,
 		),
 		getWorkloads: connect.NewClient[v1.GetWorkloadsRequest, v1.GetWorkloadsResponse](
@@ -423,6 +504,11 @@ func NewK8SServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 		getWorkloadsSummary: connect.NewClient[v1.GetWorkloadsSummaryRequest, v1.GetWorkloadsSummaryResponse](
 			httpClient,
 			baseURL+K8SServiceGetWorkloadsSummaryProcedure,
+			opts...,
+		),
+		getWorkloadRequestTrends: connect.NewClient[v1.GetWorkloadRequestTrendsRequest, v1.GetWorkloadRequestTrendsResponse](
+			httpClient,
+			baseURL+K8SServiceGetWorkloadRequestTrendsProcedure,
 			opts...,
 		),
 		getWorkload: connect.NewClient[v1.GetWorkloadRequest, v1.GetWorkloadResponse](
@@ -595,11 +681,18 @@ type k8SServiceClient struct {
 	getNodeGroups                    *connect.Client[v1.GetNodeGroupsRequest, v1.GetNodeGroupsResponse]
 	getAllNodeGroups                 *connect.Client[v1.GetAllNodeGroupsRequest, v1.GetAllNodeGroupsResponse]
 	getNodeGroupsUtilization         *connect.Client[v1.GetNodeGroupsUtilizationRequest, v1.GetNodeGroupsUtilizationResponse]
+	getClusterNodeInventory          *connect.Client[v1.GetClusterNodeInventoryRequest, v1.GetClusterNodeInventoryResponse]
+	getClusterNodeFilterIndex        *connect.Client[v1.GetClusterNodeFilterIndexRequest, v1.GetClusterNodeFilterIndexResponse]
 	getNodeGroup                     *connect.Client[v1.GetNodeGroupRequest, v1.GetNodeGroupResponse]
 	getNode                          *connect.Client[v1.GetNodeRequest, v1.GetNodeResponse]
+	requestNodeClaimDeletion         *connect.Client[v1.RequestNodeClaimDeletionRequest, v1.RequestNodeClaimDeletionResponse]
+	getNodeClaimDeletionStatus       *connect.Client[v1.GetNodeClaimDeletionStatusRequest, v1.GetNodeClaimDeletionStatusResponse]
+	getNodeClaimRefs                 *connect.Client[v1.GetNodeClaimRefsRequest, v1.GetNodeClaimRefsResponse]
+	requestNodeClaimDeletions        *connect.Client[v1.RequestNodeClaimDeletionsRequest, v1.RequestNodeClaimDeletionsResponse]
 	getWorkloads                     *connect.Client[v1.GetWorkloadsRequest, v1.GetWorkloadsResponse]
 	listWorkloadsPaginated           *connect.Client[v1.ListWorkloadsPaginatedRequest, v1.ListWorkloadsPaginatedResponse]
 	getWorkloadsSummary              *connect.Client[v1.GetWorkloadsSummaryRequest, v1.GetWorkloadsSummaryResponse]
+	getWorkloadRequestTrends         *connect.Client[v1.GetWorkloadRequestTrendsRequest, v1.GetWorkloadRequestTrendsResponse]
 	getWorkload                      *connect.Client[v1.GetWorkloadRequest, v1.GetWorkloadResponse]
 	getWorkloadContainerPercentiles  *connect.Client[v1.GetWorkloadContainerPercentilesRequest, v1.GetWorkloadContainerPercentilesResponse]
 	getWorkloadContainerTimeSeries   *connect.Client[v1.GetWorkloadContainerTimeSeriesRequest, v1.GetWorkloadContainerTimeSeriesResponse]
@@ -709,6 +802,16 @@ func (c *k8SServiceClient) GetNodeGroupsUtilization(ctx context.Context, req *co
 	return c.getNodeGroupsUtilization.CallUnary(ctx, req)
 }
 
+// GetClusterNodeInventory calls api.v1.K8SService.GetClusterNodeInventory.
+func (c *k8SServiceClient) GetClusterNodeInventory(ctx context.Context, req *connect.Request[v1.GetClusterNodeInventoryRequest]) (*connect.Response[v1.GetClusterNodeInventoryResponse], error) {
+	return c.getClusterNodeInventory.CallUnary(ctx, req)
+}
+
+// GetClusterNodeFilterIndex calls api.v1.K8SService.GetClusterNodeFilterIndex.
+func (c *k8SServiceClient) GetClusterNodeFilterIndex(ctx context.Context, req *connect.Request[v1.GetClusterNodeFilterIndexRequest]) (*connect.Response[v1.GetClusterNodeFilterIndexResponse], error) {
+	return c.getClusterNodeFilterIndex.CallUnary(ctx, req)
+}
+
 // GetNodeGroup calls api.v1.K8SService.GetNodeGroup.
 func (c *k8SServiceClient) GetNodeGroup(ctx context.Context, req *connect.Request[v1.GetNodeGroupRequest]) (*connect.Response[v1.GetNodeGroupResponse], error) {
 	return c.getNodeGroup.CallUnary(ctx, req)
@@ -717,6 +820,26 @@ func (c *k8SServiceClient) GetNodeGroup(ctx context.Context, req *connect.Reques
 // GetNode calls api.v1.K8SService.GetNode.
 func (c *k8SServiceClient) GetNode(ctx context.Context, req *connect.Request[v1.GetNodeRequest]) (*connect.Response[v1.GetNodeResponse], error) {
 	return c.getNode.CallUnary(ctx, req)
+}
+
+// RequestNodeClaimDeletion calls api.v1.K8SService.RequestNodeClaimDeletion.
+func (c *k8SServiceClient) RequestNodeClaimDeletion(ctx context.Context, req *connect.Request[v1.RequestNodeClaimDeletionRequest]) (*connect.Response[v1.RequestNodeClaimDeletionResponse], error) {
+	return c.requestNodeClaimDeletion.CallUnary(ctx, req)
+}
+
+// GetNodeClaimDeletionStatus calls api.v1.K8SService.GetNodeClaimDeletionStatus.
+func (c *k8SServiceClient) GetNodeClaimDeletionStatus(ctx context.Context, req *connect.Request[v1.GetNodeClaimDeletionStatusRequest]) (*connect.Response[v1.GetNodeClaimDeletionStatusResponse], error) {
+	return c.getNodeClaimDeletionStatus.CallUnary(ctx, req)
+}
+
+// GetNodeClaimRefs calls api.v1.K8SService.GetNodeClaimRefs.
+func (c *k8SServiceClient) GetNodeClaimRefs(ctx context.Context, req *connect.Request[v1.GetNodeClaimRefsRequest]) (*connect.Response[v1.GetNodeClaimRefsResponse], error) {
+	return c.getNodeClaimRefs.CallUnary(ctx, req)
+}
+
+// RequestNodeClaimDeletions calls api.v1.K8SService.RequestNodeClaimDeletions.
+func (c *k8SServiceClient) RequestNodeClaimDeletions(ctx context.Context, req *connect.Request[v1.RequestNodeClaimDeletionsRequest]) (*connect.Response[v1.RequestNodeClaimDeletionsResponse], error) {
+	return c.requestNodeClaimDeletions.CallUnary(ctx, req)
 }
 
 // GetWorkloads calls api.v1.K8SService.GetWorkloads.
@@ -732,6 +855,11 @@ func (c *k8SServiceClient) ListWorkloadsPaginated(ctx context.Context, req *conn
 // GetWorkloadsSummary calls api.v1.K8SService.GetWorkloadsSummary.
 func (c *k8SServiceClient) GetWorkloadsSummary(ctx context.Context, req *connect.Request[v1.GetWorkloadsSummaryRequest]) (*connect.Response[v1.GetWorkloadsSummaryResponse], error) {
 	return c.getWorkloadsSummary.CallUnary(ctx, req)
+}
+
+// GetWorkloadRequestTrends calls api.v1.K8SService.GetWorkloadRequestTrends.
+func (c *k8SServiceClient) GetWorkloadRequestTrends(ctx context.Context, req *connect.Request[v1.GetWorkloadRequestTrendsRequest]) (*connect.Response[v1.GetWorkloadRequestTrendsResponse], error) {
+	return c.getWorkloadRequestTrends.CallUnary(ctx, req)
 }
 
 // GetWorkload calls api.v1.K8SService.GetWorkload.
@@ -922,10 +1050,33 @@ type K8SServiceHandler interface {
 	GetAllNodeGroups(context.Context, *connect.Request[v1.GetAllNodeGroupsRequest]) (*connect.Response[v1.GetAllNodeGroupsResponse], error)
 	// GetNodeGroupsUtilization retrieves utilization data for node groups in a specific cluster.
 	GetNodeGroupsUtilization(context.Context, *connect.Request[v1.GetNodeGroupsUtilizationRequest]) (*connect.Response[v1.GetNodeGroupsUtilizationResponse], error)
+	// GetClusterNodeInventory returns the current node inventory of a cluster:
+	// one row per node pool, or one keyset page of nodes, plus a whole-cluster
+	// rollup on every response. Postgres only; nothing in it reads a time range.
+	GetClusterNodeInventory(context.Context, *connect.Request[v1.GetClusterNodeInventoryRequest]) (*connect.Response[v1.GetClusterNodeInventoryResponse], error)
+	// GetClusterNodeFilterIndex retrieves the filterable node attributes for a
+	// cluster: distinct node label sets with their per-node attribution, and the
+	// scalar spec fields of the Karpenter NodePools backing its node groups.
+	GetClusterNodeFilterIndex(context.Context, *connect.Request[v1.GetClusterNodeFilterIndexRequest]) (*connect.Response[v1.GetClusterNodeFilterIndexResponse], error)
 	// GetNodeGroup retrieves node group for a specific cluster.
 	GetNodeGroup(context.Context, *connect.Request[v1.GetNodeGroupRequest]) (*connect.Response[v1.GetNodeGroupResponse], error)
 	// GetNode retrieves detailed information for a specific node.
 	GetNode(context.Context, *connect.Request[v1.GetNodeRequest]) (*connect.Response[v1.GetNodeResponse], error)
+	// RequestNodeClaimDeletion queues a delete of the Karpenter NodeClaim that
+	// owns a live node. The operator performs the delete; poll
+	// GetNodeClaimDeletionStatus for progress.
+	RequestNodeClaimDeletion(context.Context, *connect.Request[v1.RequestNodeClaimDeletionRequest]) (*connect.Response[v1.RequestNodeClaimDeletionResponse], error)
+	// GetNodeClaimDeletionStatus returns the newest deletion request for a node.
+	GetNodeClaimDeletionStatus(context.Context, *connect.Request[v1.GetNodeClaimDeletionStatusRequest]) (*connect.Response[v1.GetNodeClaimDeletionStatusResponse], error)
+	// GetNodeClaimRefs is the batch form of the node_claim field on
+	// GetNodeResponse: one call answers "may this NodeClaim be deleted right now"
+	// for a page of nodes, so a table does not fetch a node at a time.
+	GetNodeClaimRefs(context.Context, *connect.Request[v1.GetNodeClaimRefsRequest]) (*connect.Response[v1.GetNodeClaimRefsResponse], error)
+	// RequestNodeClaimDeletions queues deletes for several nodes in one call so
+	// they reach Karpenter inside one provisioning batch window, which is what
+	// lets it consolidate rather than replace each node it loses. Refusals are
+	// reported per item; the queued items stay queued.
+	RequestNodeClaimDeletions(context.Context, *connect.Request[v1.RequestNodeClaimDeletionsRequest]) (*connect.Response[v1.RequestNodeClaimDeletionsResponse], error)
 	// GetWorkloads retrieves all workloads for a specific cluster.
 	GetWorkloads(context.Context, *connect.Request[v1.GetWorkloadsRequest]) (*connect.Response[v1.GetWorkloadsResponse], error)
 	// ListWorkloadsPaginated retrieves a single keyset-paginated page of top-level
@@ -935,6 +1086,13 @@ type K8SServiceHandler interface {
 	// memory/gpu top-N + other) over the full filtered workload set in one pass.
 	// Companion to ListWorkloadsPaginated for summary cards, top-N lists, treemaps.
 	GetWorkloadsSummary(context.Context, *connect.Request[v1.GetWorkloadsSummaryRequest]) (*connect.Response[v1.GetWorkloadsSummaryResponse], error)
+	// GetWorkloadRequestTrends returns CPU and memory requested over time for the
+	// same filtered top-level workload set as GetWorkloadsSummary, split into
+	// managed workloads (tracked by an enabled legacy policy target) and
+	// unmanaged ones. For managed workloads it also returns the original request:
+	// the baseline requests captured before the first DevZero change, times the
+	// pods running in each bucket.
+	GetWorkloadRequestTrends(context.Context, *connect.Request[v1.GetWorkloadRequestTrendsRequest]) (*connect.Response[v1.GetWorkloadRequestTrendsResponse], error)
 	// GetWorkload retrieves detailed information for a specific workload.
 	GetWorkload(context.Context, *connect.Request[v1.GetWorkloadRequest]) (*connect.Response[v1.GetWorkloadResponse], error)
 	// GetWorkloadContainerPercentiles retrieves per-container percentile metrics for a workload.
@@ -1084,6 +1242,16 @@ func NewK8SServiceHandler(svc K8SServiceHandler, opts ...connect.HandlerOption) 
 		svc.GetNodeGroupsUtilization,
 		opts...,
 	)
+	k8SServiceGetClusterNodeInventoryHandler := connect.NewUnaryHandler(
+		K8SServiceGetClusterNodeInventoryProcedure,
+		svc.GetClusterNodeInventory,
+		opts...,
+	)
+	k8SServiceGetClusterNodeFilterIndexHandler := connect.NewUnaryHandler(
+		K8SServiceGetClusterNodeFilterIndexProcedure,
+		svc.GetClusterNodeFilterIndex,
+		opts...,
+	)
 	k8SServiceGetNodeGroupHandler := connect.NewUnaryHandler(
 		K8SServiceGetNodeGroupProcedure,
 		svc.GetNodeGroup,
@@ -1092,6 +1260,26 @@ func NewK8SServiceHandler(svc K8SServiceHandler, opts ...connect.HandlerOption) 
 	k8SServiceGetNodeHandler := connect.NewUnaryHandler(
 		K8SServiceGetNodeProcedure,
 		svc.GetNode,
+		opts...,
+	)
+	k8SServiceRequestNodeClaimDeletionHandler := connect.NewUnaryHandler(
+		K8SServiceRequestNodeClaimDeletionProcedure,
+		svc.RequestNodeClaimDeletion,
+		opts...,
+	)
+	k8SServiceGetNodeClaimDeletionStatusHandler := connect.NewUnaryHandler(
+		K8SServiceGetNodeClaimDeletionStatusProcedure,
+		svc.GetNodeClaimDeletionStatus,
+		opts...,
+	)
+	k8SServiceGetNodeClaimRefsHandler := connect.NewUnaryHandler(
+		K8SServiceGetNodeClaimRefsProcedure,
+		svc.GetNodeClaimRefs,
+		opts...,
+	)
+	k8SServiceRequestNodeClaimDeletionsHandler := connect.NewUnaryHandler(
+		K8SServiceRequestNodeClaimDeletionsProcedure,
+		svc.RequestNodeClaimDeletions,
 		opts...,
 	)
 	k8SServiceGetWorkloadsHandler := connect.NewUnaryHandler(
@@ -1107,6 +1295,11 @@ func NewK8SServiceHandler(svc K8SServiceHandler, opts ...connect.HandlerOption) 
 	k8SServiceGetWorkloadsSummaryHandler := connect.NewUnaryHandler(
 		K8SServiceGetWorkloadsSummaryProcedure,
 		svc.GetWorkloadsSummary,
+		opts...,
+	)
+	k8SServiceGetWorkloadRequestTrendsHandler := connect.NewUnaryHandler(
+		K8SServiceGetWorkloadRequestTrendsProcedure,
+		svc.GetWorkloadRequestTrends,
 		opts...,
 	)
 	k8SServiceGetWorkloadHandler := connect.NewUnaryHandler(
@@ -1291,16 +1484,30 @@ func NewK8SServiceHandler(svc K8SServiceHandler, opts ...connect.HandlerOption) 
 			k8SServiceGetAllNodeGroupsHandler.ServeHTTP(w, r)
 		case K8SServiceGetNodeGroupsUtilizationProcedure:
 			k8SServiceGetNodeGroupsUtilizationHandler.ServeHTTP(w, r)
+		case K8SServiceGetClusterNodeInventoryProcedure:
+			k8SServiceGetClusterNodeInventoryHandler.ServeHTTP(w, r)
+		case K8SServiceGetClusterNodeFilterIndexProcedure:
+			k8SServiceGetClusterNodeFilterIndexHandler.ServeHTTP(w, r)
 		case K8SServiceGetNodeGroupProcedure:
 			k8SServiceGetNodeGroupHandler.ServeHTTP(w, r)
 		case K8SServiceGetNodeProcedure:
 			k8SServiceGetNodeHandler.ServeHTTP(w, r)
+		case K8SServiceRequestNodeClaimDeletionProcedure:
+			k8SServiceRequestNodeClaimDeletionHandler.ServeHTTP(w, r)
+		case K8SServiceGetNodeClaimDeletionStatusProcedure:
+			k8SServiceGetNodeClaimDeletionStatusHandler.ServeHTTP(w, r)
+		case K8SServiceGetNodeClaimRefsProcedure:
+			k8SServiceGetNodeClaimRefsHandler.ServeHTTP(w, r)
+		case K8SServiceRequestNodeClaimDeletionsProcedure:
+			k8SServiceRequestNodeClaimDeletionsHandler.ServeHTTP(w, r)
 		case K8SServiceGetWorkloadsProcedure:
 			k8SServiceGetWorkloadsHandler.ServeHTTP(w, r)
 		case K8SServiceListWorkloadsPaginatedProcedure:
 			k8SServiceListWorkloadsPaginatedHandler.ServeHTTP(w, r)
 		case K8SServiceGetWorkloadsSummaryProcedure:
 			k8SServiceGetWorkloadsSummaryHandler.ServeHTTP(w, r)
+		case K8SServiceGetWorkloadRequestTrendsProcedure:
+			k8SServiceGetWorkloadRequestTrendsHandler.ServeHTTP(w, r)
 		case K8SServiceGetWorkloadProcedure:
 			k8SServiceGetWorkloadHandler.ServeHTTP(w, r)
 		case K8SServiceGetWorkloadContainerPercentilesProcedure:
@@ -1430,12 +1637,36 @@ func (UnimplementedK8SServiceHandler) GetNodeGroupsUtilization(context.Context, 
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.GetNodeGroupsUtilization is not implemented"))
 }
 
+func (UnimplementedK8SServiceHandler) GetClusterNodeInventory(context.Context, *connect.Request[v1.GetClusterNodeInventoryRequest]) (*connect.Response[v1.GetClusterNodeInventoryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.GetClusterNodeInventory is not implemented"))
+}
+
+func (UnimplementedK8SServiceHandler) GetClusterNodeFilterIndex(context.Context, *connect.Request[v1.GetClusterNodeFilterIndexRequest]) (*connect.Response[v1.GetClusterNodeFilterIndexResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.GetClusterNodeFilterIndex is not implemented"))
+}
+
 func (UnimplementedK8SServiceHandler) GetNodeGroup(context.Context, *connect.Request[v1.GetNodeGroupRequest]) (*connect.Response[v1.GetNodeGroupResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.GetNodeGroup is not implemented"))
 }
 
 func (UnimplementedK8SServiceHandler) GetNode(context.Context, *connect.Request[v1.GetNodeRequest]) (*connect.Response[v1.GetNodeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.GetNode is not implemented"))
+}
+
+func (UnimplementedK8SServiceHandler) RequestNodeClaimDeletion(context.Context, *connect.Request[v1.RequestNodeClaimDeletionRequest]) (*connect.Response[v1.RequestNodeClaimDeletionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.RequestNodeClaimDeletion is not implemented"))
+}
+
+func (UnimplementedK8SServiceHandler) GetNodeClaimDeletionStatus(context.Context, *connect.Request[v1.GetNodeClaimDeletionStatusRequest]) (*connect.Response[v1.GetNodeClaimDeletionStatusResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.GetNodeClaimDeletionStatus is not implemented"))
+}
+
+func (UnimplementedK8SServiceHandler) GetNodeClaimRefs(context.Context, *connect.Request[v1.GetNodeClaimRefsRequest]) (*connect.Response[v1.GetNodeClaimRefsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.GetNodeClaimRefs is not implemented"))
+}
+
+func (UnimplementedK8SServiceHandler) RequestNodeClaimDeletions(context.Context, *connect.Request[v1.RequestNodeClaimDeletionsRequest]) (*connect.Response[v1.RequestNodeClaimDeletionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.RequestNodeClaimDeletions is not implemented"))
 }
 
 func (UnimplementedK8SServiceHandler) GetWorkloads(context.Context, *connect.Request[v1.GetWorkloadsRequest]) (*connect.Response[v1.GetWorkloadsResponse], error) {
@@ -1448,6 +1679,10 @@ func (UnimplementedK8SServiceHandler) ListWorkloadsPaginated(context.Context, *c
 
 func (UnimplementedK8SServiceHandler) GetWorkloadsSummary(context.Context, *connect.Request[v1.GetWorkloadsSummaryRequest]) (*connect.Response[v1.GetWorkloadsSummaryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.GetWorkloadsSummary is not implemented"))
+}
+
+func (UnimplementedK8SServiceHandler) GetWorkloadRequestTrends(context.Context, *connect.Request[v1.GetWorkloadRequestTrendsRequest]) (*connect.Response[v1.GetWorkloadRequestTrendsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8SService.GetWorkloadRequestTrends is not implemented"))
 }
 
 func (UnimplementedK8SServiceHandler) GetWorkload(context.Context, *connect.Request[v1.GetWorkloadRequest]) (*connect.Response[v1.GetWorkloadResponse], error) {

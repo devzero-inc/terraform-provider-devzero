@@ -32,6 +32,9 @@ service TeamService {
 
   // Feature flags (Global admin only)
   rpc SetTeamFeatureFlags(SetTeamFeatureFlagsRequest) returns (SetTeamFeatureFlagsResponse);
+
+  // ListStartedTeams lists the teams started from team_id, newest first.
+  rpc ListStartedTeams(ListStartedTeamsRequest) returns (ListStartedTeamsResponse);
 }
 
 // Core Team message
@@ -278,22 +281,18 @@ message GetTeamOnboardingStatusResponse {
 // Feature flags operations
 
 // FeatureFlagType identifies a known feature flag. Keep in sync with the
-// backend registry in dakr/services/team.go and the frontend labels in
-// web/hooks/useFeatureFlags.ts.
+// backend registry in dakr/services/team.go.
 enum FeatureFlagType {
   FEATURE_FLAG_TYPE_UNSPECIFIED = 0;
   reserved 1;
   reserved "FEATURE_FLAG_TYPE_CLUSTER_OVERVIEW_REDESIGN";
   FEATURE_FLAG_TYPE_MPA_V2 = 2;
   FEATURE_FLAG_TYPE_OPTIMIZATION_V2 = 3;
-  // Gates bridging the LLM prompt-automation merger's output
-  // (llm_user_automation_cluster_merged) into llm_recommendations. Default
-  // off: absent from a team's stored feature_flags -> is_active=false.
+  // Retired: absent from dakr's feature flag registry, so a write naming it is
+  // accepted without it and a stored value is dropped from responses.
   FEATURE_FLAG_TYPE_LLM_PROMPT_AUTOMATION = 4;
-  // Gates team-wide visibility of individual AI-usage ratings on the People
-  // page (efficiency tier, AI Usage Quality score, coaching note, automation
-  // opportunities). Default off: absent from a team's stored feature_flags ->
-  // is_active=false, meaning a person sees only their own rating.
+  // Retired: absent from dakr's feature flag registry, so a write naming it is
+  // accepted without it and a stored value is dropped from responses.
   FEATURE_FLAG_TYPE_LLM_PEOPLE_RATINGS = 5;
   // Dark-mode dogfood cohort (dark-activation S5, ruling D): while active,
   // the web app defaults new sessions to the dark theme and shows the Sidenav
@@ -304,12 +303,22 @@ enum FeatureFlagType {
   // Gates the AI chatbot sidebar in the web app. Default off: absent from a
   // team's stored feature_flags -> is_active=false.
   FEATURE_FLAG_TYPE_AI_CHAT = 7;
-  // Gates the Potential savings tab on each cluster. Default off: absent from
-  // a team's stored feature_flags -> is_active=false.
+  // Gates the Potential savings tab on each cluster. On for every team by
+  // default: a migration set it and new teams are created with it; a global
+  // admin can switch one team off.
   FEATURE_FLAG_TYPE_POTENTIAL_SAVINGS = 8;
   // Marks a partner: its people and service accounts may start teams for
   // its customers. Set only by global admins; a team never manages it.
   FEATURE_FLAG_TYPE_PARTNER = 9;
+  // Gates the Sandbox section of the web app (its nav item and every
+  // /sandbox route) until the DevZero sandboxes Phase 1 launch. Default off:
+  // absent from a team's stored feature_flags -> is_active=false.
+  FEATURE_FLAG_TYPE_SANDBOX = 10;
+  // Gates the redesigned Kubernetes overview at /dashboard. Default off:
+  // absent from a team's stored feature_flags -> is_active=false.
+  FEATURE_FLAG_TYPE_NEW_OVERVIEW = 11;
+  reserved 12;
+  reserved "FEATURE_FLAG_TYPE_NEW_NODE_PAGE";
 }
 
 // FeatureFlag is the per-team state of a single feature flag.
@@ -333,4 +342,29 @@ message SetTeamFeatureFlagsRequest {
 message SetTeamFeatureFlagsResponse {
   string team_id = 1;
   repeated FeatureFlag feature_flags = 2;
+}
+
+message ListStartedTeamsRequest {
+  string team_id = 1;
+  Pagination pagination = 2;
+}
+
+message ListStartedTeamsResponse {
+  repeated StartedTeam teams = 1;
+  Pagination pagination = 2;
+}
+
+// StartedTeam is a team started from a partner team, as that partner sees it.
+message StartedTeam {
+  string id = 1;
+  string name = 2;
+  google.protobuf.Timestamp created_at = 3;
+  // The person or service account that started it: a person's name, else
+  // email; a service account's name. Empty when that account is gone.
+  string started_by_name = 4;
+  // Live members, and invites sent but not yet accepted.
+  int32 member_count = 5;
+  int32 pending_invite_count = 6;
+  // Whether the caller belongs to the team, so the page can offer to open it.
+  bool caller_is_member = 7;
 }

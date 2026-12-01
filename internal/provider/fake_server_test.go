@@ -336,14 +336,13 @@ func (f *fakeBackend) UpsertManualWorkloadRule(_ context.Context, req *connect.R
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("fields.disabled cannot be set when updating an existing rule; use ToggleWorkloadRuleDisabled instead"))
 	}
 	rule := &apiv1.WorkloadRule{
-		ClusterId:     req.Msg.ClusterId,
-		Namespace:     req.Msg.Namespace,
-		Kind:          req.Msg.Kind,
-		Name:          req.Msg.Name,
-		CurrentSource: workloadRuleSourceString(req.Msg.Source),
-		Status:        "active",
-		SyncStatus:    "pending",
-		Generation:    1,
+		ClusterId:  req.Msg.ClusterId,
+		Namespace:  req.Msg.Namespace,
+		Kind:       req.Msg.Kind,
+		Name:       req.Msg.Name,
+		Status:     "active",
+		SyncStatus: "pending",
+		Generation: 1,
 	}
 	if existing != nil {
 		rule.RuleId = existing.RuleId
@@ -353,39 +352,21 @@ func (f *fakeBackend) UpsertManualWorkloadRule(_ context.Context, req *connect.R
 		rule.RuleId = f.id("wr")
 	}
 	if fields := req.Msg.Fields; fields != nil {
-		rule.CpuRule = fields.CpuRule
-		rule.MemoryRule = fields.MemoryRule
-		rule.GpuRule = fields.GpuRule
-		rule.HpaRule = fields.HpaRule
 		rule.EmergencyResponse = fields.EmergencyResponse
 		rule.ActionTriggers = fields.ActionTriggers
 		rule.DetectionTriggers = fields.DetectionTriggers
-		rule.SchedulerPlugins = fields.SchedulerPlugins
 		rule.LiveMigrationEnabled = fields.LiveMigrationEnabled
 		rule.UseInPlaceVerticalScaling = fields.UseInPlaceVerticalScaling
 		rule.Containers = fields.Containers
 		rule.LookbackPeriodSeconds = fields.LookbackPeriodSeconds
-		rule.StartupPeriodSeconds = fields.StartupPeriodSeconds
 		rule.CronSchedule = fields.CronSchedule
 		rule.CooldownMinutes = fields.CooldownMinutes
-		rule.DefragmentationSchedule = fields.DefragmentationSchedule
 		if fields.Disabled != nil {
 			rule.Disabled = *fields.Disabled
 		}
 	}
 	f.rules[rule.RuleId] = rule
 	return connect.NewResponse(&apiv1.UpsertManualWorkloadRuleResponse{Rule: rule}), nil
-}
-
-func workloadRuleSourceString(s apiv1.WorkloadRuleSource) string {
-	switch s {
-	case apiv1.WorkloadRuleSource_WORKLOAD_RULE_SOURCE_TERRAFORM_AUTO:
-		return "terraform_auto"
-	case apiv1.WorkloadRuleSource_WORKLOAD_RULE_SOURCE_TERRAFORM_MANUAL:
-		return "terraform_manual"
-	default:
-		return "manual"
-	}
 }
 
 func (f *fakeBackend) GetWorkloadRuleByID(_ context.Context, req *connect.Request[apiv1.GetWorkloadRuleByIDRequest]) (*connect.Response[apiv1.GetWorkloadRuleByIDResponse], error) {

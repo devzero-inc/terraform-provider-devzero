@@ -1,0 +1,390 @@
+syntax = "proto3";
+
+package api.v1;
+
+import "google/protobuf/timestamp.proto";
+import "api/v1/container_events.proto";
+import "api/v1/common.proto";
+import "api/v1/cost_insights.proto";
+
+option go_package = "github.com/devzero-inc/services/dakr/gen/api/v1;gen";
+option java_multiple_files = true;
+option java_package = "gen.api.v1";
+
+service ContainerHealthService {
+  rpc ListContainerOOMEvents(ListContainerOOMEventsRequest)
+    returns (ListContainerOOMEventsResponse);
+
+  rpc ListContainerCrashLoopEvents(ListContainerCrashLoopEventsRequest)
+    returns (ListContainerCrashLoopEventsResponse);
+
+  rpc ListContainerStartupLifecycles(ListContainerStartupLifecyclesRequest)
+    returns (ListContainerStartupLifecyclesResponse);
+
+  rpc ListContainerCPUThrottleEvents(ListContainerCPUThrottleEventsRequest)
+    returns (ListContainerCPUThrottleEventsResponse);
+
+  rpc GetWorkloadHealthSummary(GetWorkloadHealthSummaryRequest)
+    returns (GetWorkloadHealthSummaryResponse);
+
+  rpc GetWorkloadHealthSummaries(GetWorkloadHealthSummariesRequest)
+    returns (GetWorkloadHealthSummariesResponse);
+
+  rpc GetWorkloadHealthDashboard(GetWorkloadHealthDashboardRequest)
+    returns (GetWorkloadHealthDashboardResponse);
+
+  rpc GetCronJobRunStats(GetCronJobRunStatsRequest)
+    returns (GetCronJobRunStatsResponse);
+}
+
+enum HealthSeverity {
+  HEALTH_SEVERITY_UNSPECIFIED = 0;
+  HEALTH_SEVERITY_GREEN = 1;
+  HEALTH_SEVERITY_YELLOW = 2;
+  HEALTH_SEVERITY_RED = 3;
+}
+
+message WorkloadHealthSummary {
+  string cluster_id = 1;
+  string namespace = 2;
+  string workload_name = 3;
+  string workload_kind = 4; // Only populated when the request set include_identity = true.
+  int32 oom_event_count = 5;
+  google.protobuf.Timestamp last_oom_at = 6;
+  int32 cpu_throttle_event_count = 7;
+  double avg_throttle_fraction = 8;
+  google.protobuf.Timestamp last_throttle_at = 9;
+  int32 crashloop_event_count = 10;
+  google.protobuf.Timestamp last_crashloop_at = 11;
+  bool currently_crashlooping = 12;
+  // Workload-level startup aggregates — pooled across every container of every
+  // pod in the window. For per-container breakdowns, use container_startup_stats.
+  double avg_time_to_ready_ms = 13;
+  double p95_time_to_ready_ms = 14;
+  bool startup_degraded = 15;
+  HealthSeverity severity = 16;
+  bool recovered = 17;
+  google.protobuf.Timestamp last_ready_at = 18;
+  double p50_time_to_ready_ms = 19;
+  double p75_time_to_ready_ms = 20;
+  double p99_time_to_ready_ms = 21;
+  double p999_time_to_ready_ms = 22;
+  double max_time_to_ready_ms = 23;
+
+  // Per-container startup-time percentiles, one entry per distinct container
+  // name observed in the window. Containers with zero startup events are
+  // omitted.
+  repeated ContainerStartupStats container_startup_stats = 24;
+
+  // Workload UID, resolved via a Postgres identity lookup. Only populated when the request set
+  // include_identity = true — the underlying health-event data is keyed by (namespace,
+  // workload_name) only and never carries a UID, so this costs an extra lookup and is opt-in
+  // rather than always-on (most consumers of this RPC already have their own uid from
+  // GetWorkloads and don't need it here).
+  string uid = 25;
+
+  // Optimization status (legacy/v2), joined the same way GetWorkloads does.
+  // Only populated when the request set include_legacy_optimization_status
+  // and/or include_v2_optimization_status = true. Requires include_identity =
+  // true as well, since the join is keyed by namespace/workload_kind/uid.
+  optional OptimizationStatus optimization_status = 26;
+}
+
+// ContainerStartupStats carries the per-container breakdown of startup
+// percentiles for a workload. Values are pooled across every replica that ran
+// a container of this name in the window. Each container carries two
+// dimensions: time_to_running (container create → Running state, dominated
+// by image pull + initContainers) and time_to_ready (scheduled → Ready state,
+// which adds readiness-probe latency on top).
+message ContainerStartupStats {
+  string container_name = 1;
+
+  // Time-to-Ready percentiles (scheduled → Ready condition).
+  double avg_time_to_ready_ms = 2;
+  double p50_time_to_ready_ms = 3;
+  double p75_time_to_ready_ms = 4;
+  double p95_time_to_ready_ms = 5;
+  double p99_time_to_ready_ms = 6;
+  double p999_time_to_ready_ms = 7;
+  double max_time_to_ready_ms = 8;
+
+  // Time-to-Running percentiles (container create → Running state). The gap
+  // between Running and Ready is dominated by readiness-probe warmup.
+  double avg_time_to_running_ms = 9;
+  double p50_time_to_running_ms = 10;
+  double p75_time_to_running_ms = 11;
+  double p95_time_to_running_ms = 12;
+  double p99_time_to_running_ms = 13;
+  double p999_time_to_running_ms = 14;
+  double max_time_to_running_ms = 15;
+}
+
+// CronJobRunStats carries aggregated run history for a CronJob over the
+// profiling window. Runs are the Jobs spawned by the CronJob; duration is
+// Job.status.completionTime − Job.status.startTime.
+message CronJobRunStats {
+  // UID of the CronJob these stats belong to. Used by the frontend to join
+  // against WorkloadItem when the summary arrives in a batch.
+  string cronjob_uid = 1;
+
+  // Counts over the window.
+  int32 run_count = 2;     // Total Jobs observed
+  int32 success_count = 3; // Jobs with succeeded > 0 and CompletionTime set
+  int32 failure_count = 4; // Jobs with failed > 0 or exhausted backoff
+  int32 running_count = 5; // Jobs still active (CompletionTime unset)
+
+  // Most recent run start time observed in the window.
+  google.protobuf.Timestamp last_run_at = 6;
+
+  // Run-duration percentiles (milliseconds) across completed runs only.
+  // Omitted when there are no completed runs in the window.
+  double avg_duration_ms = 7;
+  double p50_duration_ms = 8;
+  double p75_duration_ms = 9;
+  double p95_duration_ms = 10;
+  double p99_duration_ms = 11;
+  double p999_duration_ms = 12;
+  double max_duration_ms = 13;
+}
+
+message WorkloadHealthContext {
+  int32 oom_count_7d = 1;
+  int32 crashloop_count_7d = 2;
+  bool has_non_resource_crashloop = 3;
+  // Average CPU throttle fraction over the current slice (last 10% of the
+  // query window, min 5 minutes). Named _24h for historical reasons; the
+  // value is slice-scoped, not fixed to 24 hours.
+  double avg_throttle_fraction_24h = 4;
+  double avg_startup_time_ms = 5;
+  double p95_startup_time_ms = 6;
+  bool startup_degraded = 7;
+}
+
+// List OOM Events
+message ListContainerOOMEventsRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  string workload_name = 3;
+  string namespace = 4;
+  optional google.protobuf.Timestamp start_time = 5;
+  optional google.protobuf.Timestamp end_time = 6;
+  int32 page_size = 7;
+  int32 page = 8;
+}
+
+message ListContainerOOMEventsResponse {
+  repeated ContainerOOMEvent events = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// List CrashLoop Events
+message ListContainerCrashLoopEventsRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  string workload_name = 3;
+  string namespace = 4;
+  optional google.protobuf.Timestamp start_time = 5;
+  optional google.protobuf.Timestamp end_time = 6;
+  int32 page_size = 7;
+  int32 page = 8;
+}
+
+message ListContainerCrashLoopEventsResponse {
+  repeated ContainerCrashLoopEvent events = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// List Startup Lifecycles
+message ListContainerStartupLifecyclesRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  string workload_name = 3;
+  string namespace = 4;
+  optional google.protobuf.Timestamp start_time = 5;
+  optional google.protobuf.Timestamp end_time = 6;
+  int32 page_size = 7;
+  int32 page = 8;
+}
+
+message ListContainerStartupLifecyclesResponse {
+  repeated ContainerStartupLifecycle lifecycles = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// List CPU Throttle Events
+message ListContainerCPUThrottleEventsRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  string workload_name = 3;
+  string namespace = 4;
+  optional google.protobuf.Timestamp start_time = 5;
+  optional google.protobuf.Timestamp end_time = 6;
+  int32 page_size = 7;
+  int32 page = 8;
+}
+
+message ListContainerCPUThrottleEventsResponse {
+  repeated ContainerCPUThrottleEvent events = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// Get Health Summary for a single workload
+message GetWorkloadHealthSummaryRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  string workload_name = 3;
+  string namespace = 4;
+  optional google.protobuf.Timestamp start_time = 5;
+  optional google.protobuf.Timestamp end_time = 6;
+}
+
+message GetWorkloadHealthSummaryResponse {
+  WorkloadHealthSummary summary = 1;
+  WorkloadHealthContext context = 2;
+}
+
+// Get Health Summaries for all workloads in a cluster
+message GetWorkloadHealthSummariesRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  optional google.protobuf.Timestamp start_time = 3;
+  optional google.protobuf.Timestamp end_time = 4;
+  reserved 5;
+  reserved "include_cronjob_run_stats"; // moved to GetCronJobRunStats, its own RPC.
+
+  // When true, each summary in the response gets `uid`/`workload_kind` populated via a Postgres
+  // identity lookup. Default false — most consumers of this RPC already have their own uid/kind
+  // from GetWorkloads and don't need it here; only ClusterHealthDashboard, which has no other
+  // source of uid, sets this to true.
+  bool include_identity = 6;
+
+  // Multi-cluster batch mode: when non-empty, summaries are fetched for every
+  // listed cluster (fanned out server-side) and concatenated in the response,
+  // and `cluster_id` above is ignored. Used by callers (e.g. workload policy
+  // target preview) whose workload set spans more than one cluster.
+  repeated string cluster_ids = 7;
+
+  // When true, each summary's `optimization_status.is_optimized_legacy` (and
+  // `is_optimized`) gets populated, joined the same way GetWorkloads does.
+  // Requires include_identity = true — the join is keyed by
+  // namespace/workload_kind/uid.
+  bool include_legacy_optimization_status = 8;
+
+  // When true, each summary's `optimization_status.is_optimized_v2` (and
+  // `is_optimized`) gets populated, joined the same way GetWorkloads does.
+  // Requires include_identity = true — the join is keyed by
+  // namespace/workload_kind/uid.
+  bool include_v2_optimization_status = 9;
+
+  // Drop summaries that do not match. Applied after severity is computed and
+  // after the identity-backed GREEN backfill, so "healthy" includes workloads
+  // with no events when include_identity is true. Event density buckets are
+  // never filtered; they describe the cluster, not the row set.
+  optional WorkloadHealthFilter health_filter = 10;
+
+  // Only these workloads, in the summaries and, unlike health_filter, in the
+  // event density buckets too. The keys apply to every cluster in cluster_ids.
+  // Empty reports every workload. At most 500, each with a name of at most 253
+  // characters and a namespace of at most 63. A key matches by namespace and
+  // name; its kind is not read.
+  repeated WorkloadKey workloads = 11;
+}
+
+message GetWorkloadHealthSummariesResponse {
+  repeated WorkloadHealthSummary summaries = 1;
+  repeated EventDensityBucket event_density_buckets = 2;
+  reserved 3;
+  reserved "cronjob_run_stats"; // moved to GetCronJobRunStats, its own RPC.
+}
+
+// Get per-CronJob run-history aggregates for a cluster. Split out of
+// GetWorkloadHealthSummaries because the underlying k8s_jobs aggregation is
+// far more expensive than everything else that RPC returns and is only
+// consumed by the workload-analysis Health Profiling table — bundling it into
+// the same request meant every caller paid for it whenever
+// include_cronjob_run_stats was set, and blocked first paint of the (much
+// cheaper) main health table behind it.
+message GetCronJobRunStatsRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  optional google.protobuf.Timestamp start_time = 3;
+  optional google.protobuf.Timestamp end_time = 4;
+  repeated string cronjob_uids = 5;
+}
+
+message GetCronJobRunStatsResponse {
+  // One entry per CronJob whose child Jobs were observed in the window.
+  // Frontend joins these against WorkloadItem.uid (CronJob UID).
+  repeated CronJobRunStats cronjob_run_stats = 1;
+}
+
+// Workload Health Dashboard (consolidated from v2)
+message GetWorkloadHealthDashboardRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  string workload_name = 3;
+  string namespace = 4;
+  optional google.protobuf.Timestamp start_time = 5;
+  optional google.protobuf.Timestamp end_time = 6;
+  int32 event_page_size = 7;  // page size for each event list, default 100
+}
+
+message GetWorkloadHealthDashboardResponse {
+  WorkloadHealthSummary summary = 1;
+  WorkloadHealthContext context = 2;
+  repeated ContainerOOMEvent oom_events = 3;
+  int32 oom_total_count = 4;
+  repeated ContainerCrashLoopEvent crashloop_events = 5;
+  int32 crashloop_total_count = 6;
+  repeated ContainerStartupLifecycle startup_lifecycles = 7;
+  int32 startup_total_count = 8;
+  repeated ContainerCPUThrottleEvent cpu_throttle_events = 9;
+  int32 cpu_throttle_total_count = 10;
+
+  repeated EventDensityBucket event_density_buckets = 11;
+  repeated DailyEventCount oom_sparkline = 12;
+  repeated DailyEventCount crashloop_sparkline = 13;
+  repeated PodHealthSummary pod_summaries = 14;
+  repeated RootCauseInsight root_cause_insights = 15;
+  SeverityBanner severity_banner = 16;
+}
+
+message EventDensityBucket {
+  google.protobuf.Timestamp timestamp = 1;  // start of 30-min window
+  int32 oom_count = 2;
+  int32 crashloop_count = 3;
+  int32 cpu_throttle_count = 4;
+}
+
+message DailyEventCount {
+  google.protobuf.Timestamp date = 1;
+  int32 count = 2;
+}
+
+message PodHealthSummary {
+  string pod_name = 1;
+  string container_name = 2;
+  int32 oom_count = 3;
+  int32 crashloop_count = 4;
+  int32 total_restarts = 5;
+}
+
+message RootCauseInsight {
+  string pattern = 1;  // "limit_saturation", "transient_spikes", "correlated_restarts"
+  string title = 2;
+  string description = 3;
+}
+
+message SeverityBanner {
+  HealthSeverity severity = 1;
+  string label = 2;      // "Active Incident" or "Elevated Events"
+  string summary = 3;    // 1-line description of what's wrong
+}

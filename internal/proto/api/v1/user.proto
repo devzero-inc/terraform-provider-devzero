@@ -66,7 +66,8 @@ message Invite {
   string status = 6;
   google.protobuf.Timestamp created_at = 7;
   google.protobuf.Timestamp expires_at = 8;
-  // The current name of the team the invite is to. Set only by GetPendingInvitesForUser.
+  // The current name of the team the invite is to, or, for an invite with no
+  // team, the name the team it makes takes. Set only by GetPendingInvitesForUser.
   string team_name = 9;
   // The email address stored on the inviting account. Set only by GetPendingInvitesForUser.
   string invited_by = 10;
@@ -193,4 +194,6 @@ message ReplyToInviteRequest {
 
 message ReplyToInviteResponse {
   bool success = 1;
+  // The team the accept joined, or made for an invite with no team; empty for a decline.
+  string team_id = 2;
 }

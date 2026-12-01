@@ -5,6 +5,7 @@ package api.v1;
 import "google/protobuf/timestamp.proto";
 import "google/type/money.proto";
 import "api/v1/common.proto";
+import "api/v1/container_health.proto";
 
 option go_package = "github.com/devzero-inc/services/dakr/gen/api/v1;gen";
 option java_multiple_files = true;
@@ -20,6 +21,26 @@ service ProfilingService {
   // — only per-window row counts and the most recent computed_at.
   rpc GetWorkloadProfileAvailability(GetWorkloadProfileAvailabilityRequest)
     returns (GetWorkloadProfileAvailabilityResponse);
+
+  // GetProfiledWorkloads returns one row per PUBLISHED profile, already joined
+  // with the cost, optimization-status and health facts the profiling table
+  // renders alongside it.
+  //
+  // The publication is the row set. That is the point: the tab can only render
+  // workloads that have a profile, so asking for every workload in the cluster
+  // fetches rows whose profile columns are structurally incapable of filling.
+  rpc GetProfiledWorkloads(GetProfiledWorkloadsRequest)
+    returns (GetProfiledWorkloadsResponse);
+
+  // GetProfiledWorkloadsPage returns a cursor-paginated page of profiled
+  // workloads ordered by reclaimable cost descending, with EXACT percentiles
+  // (busiest-pod-per-minute engine grain, distribution_source=exact_timeseries)
+  // for only the workloads in this page. This is the Live-only progressive
+  // loading path: each page is a bounded ClickHouse query, so the optimization
+  // page can paint incrementally instead of waiting for a single cluster-sized
+  // response. Snapshot windows (1D/7D) continue to use GetProfiledWorkloads.
+  rpc GetProfiledWorkloadsPage(GetProfiledWorkloadsPageRequest)
+    returns (GetProfiledWorkloadsPageResponse);
 }
 
 message ProfilingWorkloadKey {
@@ -35,8 +56,8 @@ message GetWorkloadProfilesRequest {
   optional google.protobuf.Timestamp start_time = 11;
   optional google.protobuf.Timestamp end_time = 12;
 
-  // When set to 1D or 7D, serve from the persisted workload_profile_cache
-  // snapshot for that window instead of computing live over start_time/end_time.
+  // When set to 1D or 7D, serve the persisted current profile state for that
+  // window instead of computing live over start_time/end_time.
   // UNSPECIFIED (default) preserves today's live-compute behavior.
   ProfileWindow window = 13;
 }
@@ -82,6 +103,19 @@ message WorkloadProfileResult {
   // aggregates (tail may collapse onto max — do not label as P99 on fleet
   // screens).
   string distribution_source = 9;
+
+  // Whether this workload can run on spot capacity, and what blocks it.
+  //
+  // Only the cached-snapshot path populates this: the verdict is computed once
+  // per cluster per window by the profile-generation job, which is the only
+  // place that has the cluster-wide inputs (nodes, PDBs, volumes, residency)
+  // the heuristic needs. The live engine path leaves it UNSET.
+  //
+  // UNSET is NOT the same as tier UNKNOWN and consumers must not conflate them.
+  // UNKNOWN is a verdict -- we looked at this workload and cannot judge it.
+  // UNSET means no verdict was computed on this code path at all. Rendering
+  // UNSET as UNKNOWN would tell an operator we examined a workload we never saw.
+  SpotCapability spot_capability = 10;
 }
 
 message ContainerProfileResult {
@@ -321,4 +355,233 @@ message WorkloadProfileSnapshot {
   // from this workload over the profile window (capped, ranked by tx+rx bytes).
   // Only internal cluster traffic is included; external egress is excluded.
   repeated WorkloadPeerConnectivity peers = 16;
+
+  // Whether this workload can safely run on spot capacity, over this profile
+  // window. Structural blockers are point-in-time and identical across windows;
+  // only the observed evidence is window-scoped, so the 1D and 7D verdicts can
+  // legitimately differ for the same workload.
+  SpotCapability spot_capability = 17;
+}
+
+// SpotCapabilityTier is the gate an automation consumer reads. Only SAFE may be
+// acted on. UNSPECIFIED and UNKNOWN both mean "we did not conclude", and the
+// zero value is UNSPECIFIED precisely so a missing or unparsed field can never
+// read as permission to move a workload onto spot capacity.
+enum SpotCapabilityTier {
+  SPOT_CAPABILITY_TIER_UNSPECIFIED = 0;
+  // Not evaluable: spec row missing, kind unrecognised, or too little of the
+  // window covered to judge.
+  SPOT_CAPABILITY_TIER_UNKNOWN = 1;
+  // At least one hard blocker. Never placeable, regardless of evidence.
+  SPOT_CAPABILITY_TIER_UNSAFE = 2;
+  // Only soft blockers, not all cleared. The blocker list is the fix-list.
+  SPOT_CAPABILITY_TIER_CONDITIONAL = 3;
+  // No blockers, or every soft blocker cleared by observed evidence.
+  SPOT_CAPABILITY_TIER_SAFE = 4;
+}
+
+// SpotBlockerClass separates absolute blockers from ones observed evidence may
+// clear.
+enum SpotBlockerClass {
+  SPOT_BLOCKER_CLASS_UNSPECIFIED = 0;
+  // Never cleared by evidence, under any circumstances.
+  SPOT_BLOCKER_CLASS_HARD = 1;
+  // Cleared when the workload meets every condition of the evidence bar.
+  SPOT_BLOCKER_CLASS_SOFT = 2;
+  // Not a blocker at all: an explanatory reason attached to the verdict.
+  SPOT_BLOCKER_CLASS_INFORMATIONAL = 3;
+}
+
+// SpotBlockerCode identifies why a workload is not spot-capable. Numbering is
+// grouped by class with gaps, so a new code lands next to its peers without
+// renumbering.
+enum SpotBlockerCode {
+  SPOT_BLOCKER_CODE_UNSPECIFIED = 0;
+
+  // Hard blockers.
+  SPOT_BLOCKER_CODE_DO_NOT_DISRUPT = 1;
+  SPOT_BLOCKER_CODE_PINNED_ON_DEMAND = 2;
+  SPOT_BLOCKER_CODE_RWO_VOLUME = 3;
+  SPOT_BLOCKER_CODE_NODE_BOUND_STORAGE = 4;
+  SPOT_BLOCKER_CODE_SYSTEM_CRITICAL = 5;
+  SPOT_BLOCKER_CODE_OVERRIDE_FALSE = 6;
+  SPOT_BLOCKER_CODE_UNRESOLVABLE_VOLUME = 7;
+
+  // Soft blockers.
+  SPOT_BLOCKER_CODE_SINGLE_REPLICA = 20;
+  SPOT_BLOCKER_CODE_NO_EFFECTIVE_PDB = 21;
+  SPOT_BLOCKER_CODE_PDB_DEADLOCK = 22;
+  SPOT_BLOCKER_CODE_GRACE_PERIOD_EXCEEDS_NOTICE = 23;
+  SPOT_BLOCKER_CODE_SLOW_STARTUP = 24;
+  SPOT_BLOCKER_CODE_NO_SPREAD = 25;
+  SPOT_BLOCKER_CODE_INTERRUPTION_INTOLERANT = 26;
+  SPOT_BLOCKER_CODE_NOT_RETRYABLE = 27;
+  SPOT_BLOCKER_CODE_LONG_RUNNING_BATCH = 28;
+
+  // Informational reasons.
+  SPOT_BLOCKER_CODE_OVERRIDE_TRUE = 40;
+  SPOT_BLOCKER_CODE_INSUFFICIENT_DATA = 41;
+  SPOT_BLOCKER_CODE_SPEC_UNAVAILABLE = 42;
+  SPOT_BLOCKER_CODE_KIND_NOT_EVALUATED = 43;
+}
+
+message SpotBlocker {
+  SpotBlockerCode code = 1;
+  SpotBlockerClass class = 2;
+  // True only for a SOFT blocker the evidence bar cleared. Always false for HARD.
+  bool cleared_by_evidence = 3;
+  // Human-readable specifics, e.g. the offending PVC or priority class name.
+  string detail = 4;
+}
+
+// SpotEvidence is the observed, window-scoped input to the evidence bar. Reported
+// so a reader can see why a soft blocker was or was not cleared.
+message SpotEvidence {
+  // False when the residency aggregate was unavailable (for example the
+  // per-cluster row cap was exceeded), in which case every other field is zero
+  // and nothing can be cleared.
+  bool available = 1;
+  // Fraction of the window during which the workload was observed at all.
+  double window_coverage = 2;
+  // Fraction of the workload pod-minutes that ran on spot-capacity nodes.
+  double spot_pod_minute_share = 3;
+  int32 distinct_spot_nodes = 4;
+  // Every node termination the workload was observed to survive, whatever
+  // caused it. Reported for continuity and for the UI; it is deliberately NOT
+  // what clears a blocker, because most of it is voluntary consolidation. See
+  // spot_reclaims_survived.
+  int32 terminations_survived = 5;
+  int32 interruption_failures = 6;
+  // Terminations attributed to the provider taking capacity back: a spot
+  // interruption, a GCP preemption, an Azure scheduled event. This is the only
+  // count that can clear a soft blocker, because it is the only one that
+  // evidences surviving an involuntary, eviction-bypassing loss.
+  int32 spot_reclaims_survived = 9;
+  // Terminations the autoscaler chose: consolidation, drift replacement. Real
+  // information, but much weaker -- the pod was drained politely, under
+  // PodDisruptionBudget protection, with its full grace period. Recorded so an
+  // operator can see the workload has moved successfully, never sufficient on
+  // its own. On the production fleet these outnumber reclaims about 6 to 1 by
+  // node, which is why counting them together overstated the evidence.
+  int32 voluntary_disruptions_survived = 10;
+  // Batch kinds only. p95 observed pod lifetime across every invocation in the
+  // window, derived from metric presence rather than from Job status.
+  int64 p95_run_duration_seconds = 7;
+  bool has_run_duration = 8;
+}
+
+message SpotCapability {
+  SpotCapabilityTier tier = 1;
+  repeated SpotBlocker blockers = 2;
+  // Reported, never gated on. See the design doc section 3.
+  double confidence = 3;
+  SpotEvidence evidence = 4;
+}
+
+// ProfiledWorkload is one published profile plus the per-row facts the
+// profiling table joins against it.
+//
+// Identity lives here rather than inside WorkloadProfileResult because that
+// message carries only kind and uid, and is shared with the live-compute path.
+message ProfiledWorkload {
+  string uid = 1;
+  string kind = 2;
+  string namespace = 3;
+  string name = 4;
+
+  WorkloadProfileResult profile = 5;
+  CostInfo cost_info = 6;
+  OptimizationStatus optimization_status = 7;
+  WorkloadHealthSummary health = 8;
+
+  // Replica counts, mirroring WorkloadItem's three sources. The table renders
+  // the first non-zero of status, then spec, then metrics.
+  int32 replicas_from_status = 9;
+  int32 replicas_from_spec = 10;
+  int32 replicas_from_metrics = 11;
+
+  // Workload-level resource metrics. The table falls back to these when a
+  // profile carries no containers.
+  ResourceMetrics resource_metrics = 12;
+}
+
+message GetProfiledWorkloadsRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+
+  // 1D or 7D serves the published snapshot for that window. UNSPECIFIED serves
+  // a live compute over start_time/end_time, matching GetWorkloadProfiles.
+  ProfileWindow window = 3;
+
+  optional google.protobuf.Timestamp start_time = 11;
+  optional google.protobuf.Timestamp end_time = 12;
+
+  // Match GetWorkloads: optimization decoration is opt-in per flag so a caller
+  // that does not render those columns does not pay for the lookups.
+  bool include_legacy_optimization_status = 21;
+  bool include_v2_optimization_status = 22;
+
+  // Scope the row set to workloads that ran on nodes in these node groups.
+  // Empty means no node-group filtering. Mirrors GetWorkloadsRequest, whose
+  // picker this tab shares.
+  repeated string node_group_names = 23;
+
+  // Drop rows whose joined health summary does not match. A row with no
+  // summary is healthy with no issues.
+  optional WorkloadHealthFilter health_filter = 24;
+}
+
+message GetProfiledWorkloadsResponse {
+  repeated ProfiledWorkload profiled_workloads = 1;
+
+  // When the publication backed this response, the moment it was computed.
+  // Unset on the live-compute path.
+  google.protobuf.Timestamp refreshed_at = 2;
+}
+
+// GetProfiledWorkloadsPageRequest is the input for the cursor-paginated
+// Live profiling endpoint. The window is always Live (exact percentiles
+// from the busiest-pod-per-minute engine path); snapshot windows use
+// GetProfiledWorkloads instead.
+message GetProfiledWorkloadsPageRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+
+  // Time window for the Live exact-percentile compute.
+  google.protobuf.Timestamp start_time = 3;
+  google.protobuf.Timestamp end_time = 4;
+
+  // Match GetProfiledWorkloads: optimization decoration is opt-in per flag.
+  bool include_legacy_optimization_status = 5;
+  bool include_v2_optimization_status = 6;
+
+  // Scope the row set to workloads that ran on nodes in these node groups.
+  // Empty means no node-group filtering.
+  repeated string node_group_names = 7;
+
+  // Drop rows whose joined health summary does not match.
+  optional WorkloadHealthFilter health_filter = 8;
+
+  // Opaque keyset cursor from the previous page's next_cursor.
+  // Empty or omitted means the first page.
+  string cursor = 9;
+
+  // Desired number of workloads per page. Server clamps to [1, 25].
+  // 0 means server default (8).
+  int32 page_size = 10;
+}
+
+// GetProfiledWorkloadsPageResponse is one page of the progressive live load.
+message GetProfiledWorkloadsPageResponse {
+  // This page's profiled workloads. Every profile has
+  // distribution_source=exact_timeseries (busiest-pod-per-minute grain).
+  repeated ProfiledWorkload profiled_workloads = 1;
+
+  // Opaque cursor for the next page. Empty when this is the last page.
+  string next_cursor = 2;
+
+  // Total number of workloads in the ranked set. Useful for a progress bar.
+  // This is the count before health-filter is applied (which is applied
+  // per-page after exact percentiles are computed).
+  int32 total_count = 3;
 }
