@@ -793,23 +793,14 @@ func (r *WorkloadRuleResource) ImportState(ctx context.Context, req resource.Imp
 // Create: the server rejects fields.disabled when updating an existing rule
 // (ToggleWorkloadRuleDisabled is the update path, handled in Update).
 func (m *WorkloadRuleResourceModel) toProto(ctx context.Context, diags *diag.Diagnostics, teamId string, includeDisabled bool) *apiv1.UpsertManualWorkloadRuleRequest {
-	source := apiv1.WorkloadRuleSource_WORKLOAD_RULE_SOURCE_TERRAFORM_MANUAL
-	if m.AutoGenerate.ValueBool() {
-		source = apiv1.WorkloadRuleSource_WORKLOAD_RULE_SOURCE_TERRAFORM_AUTO
-	}
-
 	req := &apiv1.UpsertManualWorkloadRuleRequest{
-		TeamId:       teamId,
-		ClusterId:    m.ClusterId.ValueString(),
-		Namespace:    m.Namespace.ValueString(),
-		Kind:         m.Kind.ValueString(),
-		Name:         m.Name.ValueString(),
-		AutoGenerate: m.AutoGenerate.ValueBool(),
-		Source:       source,
-	}
-
-	if m.AutoGenerate.ValueBool() {
-		return req
+		TeamId:     teamId,
+		ClusterId:  m.ClusterId.ValueString(),
+		Namespace:  m.Namespace.ValueString(),
+		Kind:       m.Kind.ValueString(),
+		Name:       m.Name.ValueString(),
+		ConfigMode: apiv1.WorkloadConfigMode_WORKLOAD_CONFIG_MODE_CUSTOM,
+		ManagedBy:  apiv1.WorkloadRuleManager_WORKLOAD_RULE_MANAGER_IAC,
 	}
 
 	actionTriggers, err := getElementList(ctx, m.ActionTriggers.Elements(), func(ctx context.Context, value string) (apiv1.ActionTrigger, error) {
@@ -844,30 +835,17 @@ func (m *WorkloadRuleResourceModel) toProto(ctx context.Context, diags *diag.Dia
 		return nil
 	}
 
-	schedulerPlugins, err := getStringList(ctx, m.SchedulerPlugins.Elements())
-	if err != nil {
-		diags.AddError("Client Error", fmt.Sprintf("Unable to convert scheduler plugins: %s", err))
-		return nil
-	}
-
 	fields := &apiv1.ManualRuleFields{
 		CpuRule:                   m.CpuRule.toProto(),
 		MemoryRule:                m.MemoryRule.toProto(),
-		GpuRule:                   m.GpuRule.toProto(),
-		HpaRule:                   m.HpaRule.toProto(),
 		EmergencyResponse:         m.EmergencyResponse.toProto(),
 		ActionTriggers:            actionTriggers,
 		DetectionTriggers:         detectionTriggers,
-		SchedulerPlugins:          schedulerPlugins,
 		LiveMigrationEnabled:      m.LiveMigrationEnabled.ValueBool(),
 		UseInPlaceVerticalScaling: m.UseInPlaceVerticalScaling.ValueBool(),
 		Containers:                containerRuleModelsToProto(m.Containers),
 	}
 
-	if !m.StartupPeriodSeconds.IsNull() && !m.StartupPeriodSeconds.IsUnknown() {
-		v := m.StartupPeriodSeconds.ValueInt64()
-		fields.StartupPeriodSeconds = &v
-	}
 	if !m.CronSchedule.IsNull() && !m.CronSchedule.IsUnknown() {
 		v := m.CronSchedule.ValueString()
 		fields.CronSchedule = &v
@@ -875,10 +853,6 @@ func (m *WorkloadRuleResourceModel) toProto(ctx context.Context, diags *diag.Dia
 	if !m.CooldownMinutes.IsNull() && !m.CooldownMinutes.IsUnknown() {
 		v := m.CooldownMinutes.ValueInt32()
 		fields.CooldownMinutes = &v
-	}
-	if !m.DefragmentationSchedule.IsNull() && !m.DefragmentationSchedule.IsUnknown() {
-		v := m.DefragmentationSchedule.ValueString()
-		fields.DefragmentationSchedule = &v
 	}
 	if !m.LookbackPeriodSeconds.IsNull() && !m.LookbackPeriodSeconds.IsUnknown() {
 		v := m.LookbackPeriodSeconds.ValueInt32()
@@ -942,20 +916,17 @@ func (m *WorkloadRuleResourceModel) fromProto(r *apiv1.WorkloadRule) {
 	m.Kind = types.StringValue(r.Kind)
 	m.Name = types.StringValue(r.Name)
 
-	switch r.CurrentSource {
-	case "auto_optimization", "terraform_auto", "pulumi_auto":
-		m.AutoGenerate = types.BoolValue(true)
-	default:
-		m.AutoGenerate = types.BoolValue(false)
-	}
+	m.AutoGenerate = types.BoolValue(r.ManagedBy != apiv1.WorkloadRuleManager_WORKLOAD_RULE_MANAGER_IAC)
 
 	m.Disabled = types.BoolValue(r.Disabled)
 	m.LookbackPeriodSeconds = types.Int32PointerValue(r.LookbackPeriodSeconds)
 
-	m.CpuRule = resourceRuleConfigFromProto(r.CpuRule)
-	m.MemoryRule = resourceRuleConfigFromProto(r.MemoryRule)
-	m.GpuRule = resourceRuleConfigFromProto(r.GpuRule)
-	m.HpaRule = hpaRuleConfigFromProto(r.HpaRule)
+	if r.DefaultContainer != nil {
+		m.CpuRule = resourceRuleConfigFromContainerResourceConfig(r.DefaultContainer.CpuRule)
+		m.MemoryRule = resourceRuleConfigFromContainerResourceConfig(r.DefaultContainer.MemoryRule)
+		m.GpuRule = resourceRuleConfigFromContainerResourceConfig(r.DefaultContainer.GpuRule)
+	}
+	m.HpaRule = nil
 	m.EmergencyResponse = emergencyResponseFromProto(r.EmergencyResponse)
 
 	actionTriggers := make([]attr.Value, 0)
@@ -1000,17 +971,9 @@ func (m *WorkloadRuleResourceModel) fromProto(r *apiv1.WorkloadRule) {
 	}
 	m.DetectionTriggers = types.ListValueMust(types.StringType, detectionTriggers)
 
-	var schedulerPlugins []attr.Value
-	for _, sp := range r.SchedulerPlugins {
-		schedulerPlugins = append(schedulerPlugins, types.StringValue(sp))
-	}
-	m.SchedulerPlugins = types.ListValueMust(types.StringType, schedulerPlugins)
+	m.SchedulerPlugins = types.ListNull(types.StringType)
 
-	if r.DefragmentationSchedule != nil {
-		m.DefragmentationSchedule = types.StringValue(*r.DefragmentationSchedule)
-	} else {
-		m.DefragmentationSchedule = types.StringNull()
-	}
+	m.DefragmentationSchedule = types.StringNull()
 
 	m.LiveMigrationEnabled = types.BoolValue(r.LiveMigrationEnabled)
 	m.UseInPlaceVerticalScaling = types.BoolValue(r.UseInPlaceVerticalScaling)
@@ -1044,18 +1007,8 @@ func (m *ResourceRuleConfigModel) toProto() *apiv1.ResourceRuleConfig {
 		v := m.TargetPercentile.ValueFloat32()
 		p.TargetPercentile = &v
 	}
-	if !m.MaxScaleUpPercent.IsNull() && !m.MaxScaleUpPercent.IsUnknown() {
-		v := m.MaxScaleUpPercent.ValueFloat32()
-		p.MaxScaleUpPercent = &v
-	}
-	if !m.MaxScaleDownPercent.IsNull() && !m.MaxScaleDownPercent.IsUnknown() {
-		v := m.MaxScaleDownPercent.ValueFloat32()
-		p.MaxScaleDownPercent = &v
-	}
-	p.InitialRequest = m.InitialRequest.ValueInt64Pointer()
 	p.FloorPercent = m.FloorPercent.ValueInt64Pointer()
 	p.CeilingPercent = m.CeilingPercent.ValueInt64Pointer()
-	p.InitialLimit = m.InitialLimit.ValueInt64Pointer()
 	p.LimitFloorPercent = m.LimitFloorPercent.ValueInt64Pointer()
 	p.LimitCeilingPercent = m.LimitCeilingPercent.ValueInt64Pointer()
 	p.RequestUseRss = m.RequestUseRss.ValueBoolPointer()
@@ -1065,6 +1018,11 @@ func (m *ResourceRuleConfigModel) toProto() *apiv1.ResourceRuleConfig {
 
 func resourceRuleConfigFromProto(p *apiv1.ResourceRuleConfig) *ResourceRuleConfigModel {
 	if p == nil {
+		return nil
+	}
+	// Treat a fully-defaulted disabled rule as absent so we don't produce an
+	// "inconsistent result after apply" error when the user didn't configure it.
+	if !p.Enabled && p.MinRequest == nil && p.MaxRequest == nil && p.TargetPercentile == nil {
 		return nil
 	}
 	m := &ResourceRuleConfigModel{
@@ -1077,10 +1035,10 @@ func resourceRuleConfigFromProto(p *apiv1.ResourceRuleConfig) *ResourceRuleConfi
 		TargetPercentile:        types.Float32Null(),
 		MaxScaleUpPercent:       types.Float32Null(),
 		MaxScaleDownPercent:     types.Float32Null(),
-		InitialRequest:          types.Int64PointerValue(p.InitialRequest),
+		InitialRequest:          types.Int64Null(),
 		FloorPercent:            types.Int64PointerValue(p.FloorPercent),
 		CeilingPercent:          types.Int64PointerValue(p.CeilingPercent),
-		InitialLimit:            types.Int64PointerValue(p.InitialLimit),
+		InitialLimit:            types.Int64Null(),
 		LimitFloorPercent:       types.Int64PointerValue(p.LimitFloorPercent),
 		LimitCeilingPercent:     types.Int64PointerValue(p.LimitCeilingPercent),
 		RequestUseRss:           types.BoolPointerValue(p.RequestUseRss),
@@ -1098,91 +1056,43 @@ func resourceRuleConfigFromProto(p *apiv1.ResourceRuleConfig) *ResourceRuleConfi
 	if p.TargetPercentile != nil {
 		m.TargetPercentile = types.Float32Value(*p.TargetPercentile)
 	}
-	if p.MaxScaleUpPercent != nil {
-		m.MaxScaleUpPercent = types.Float32Value(*p.MaxScaleUpPercent)
-	}
-	if p.MaxScaleDownPercent != nil {
-		m.MaxScaleDownPercent = types.Float32Value(*p.MaxScaleDownPercent)
-	}
 	return m
 }
 
-// ---------- HPARuleConfig ----------
-
-func (m *HPARuleConfigModel) toProto() *apiv1.HPARuleConfig {
-	if m == nil {
-		return nil
-	}
-	p := &apiv1.HPARuleConfig{
-		Enabled: m.Enabled.ValueBool(),
-	}
-	if !m.MinReplicas.IsNull() && !m.MinReplicas.IsUnknown() {
-		v := m.MinReplicas.ValueInt32()
-		p.MinReplicas = &v
-	}
-	if !m.MaxReplicas.IsNull() && !m.MaxReplicas.IsUnknown() {
-		v := m.MaxReplicas.ValueInt32()
-		p.MaxReplicas = &v
-	}
-	if !m.MaxReplicaChangePercent.IsNull() && !m.MaxReplicaChangePercent.IsUnknown() {
-		v := m.MaxReplicaChangePercent.ValueFloat32()
-		p.MaxReplicaChangePercent = &v
-	}
-	if !m.ScaleDownCooldownSeconds.IsNull() && !m.ScaleDownCooldownSeconds.IsUnknown() {
-		v := m.ScaleDownCooldownSeconds.ValueInt32()
-		p.ScaleDownCooldownSeconds = &v
-	}
-	if !m.CompositeFormula.IsNull() && !m.CompositeFormula.IsUnknown() {
-		v := m.CompositeFormula.ValueString()
-		p.CompositeFormula = &v
-	}
-	if len(m.Metrics) > 0 {
-		p.Metrics = hpaMetricTriggersToProto(m.Metrics)
-	}
-	if m.Behavior != nil {
-		p.Behavior = hpaBehaviorToProto(m.Behavior)
-	}
-	if m.Fallback != nil {
-		p.Fallback = hpaFallbackToProto(m.Fallback)
-	}
-	return p
-}
-
-func hpaRuleConfigFromProto(p *apiv1.HPARuleConfig) *HPARuleConfigModel {
+func resourceRuleConfigFromContainerResourceConfig(p *apiv1.ContainerResourceConfig) *ResourceRuleConfigModel {
 	if p == nil {
 		return nil
 	}
-	m := &HPARuleConfigModel{
-		Enabled:                  types.BoolValue(p.Enabled),
-		MinReplicas:              types.Int32Null(),
-		MaxReplicas:              types.Int32Null(),
-		MaxReplicaChangePercent:  types.Float32Null(),
-		ScaleDownCooldownSeconds: types.Int32Null(),
-		CompositeFormula:         types.StringNull(),
+	m := &ResourceRuleConfigModel{
+		Enabled:                 types.BoolValue(p.Enabled),
+		LimitsAdjustmentEnabled: types.BoolValue(p.LimitsAdjustmentEnabled),
+		LimitsRemovalEnabled:    types.BoolValue(p.LimitsRemovalEnabled),
+		MinRequest:              types.Int64Null(),
+		MaxRequest:              types.Int64Null(),
+		LimitMultiplier:         types.Float32Null(),
+		TargetPercentile:        types.Float32Null(),
+		MaxScaleUpPercent:       types.Float32Null(),
+		MaxScaleDownPercent:     types.Float32Null(),
+		InitialRequest:          types.Int64Null(),
+		FloorPercent:            types.Int64PointerValue(p.FloorPercent),
+		CeilingPercent:          types.Int64PointerValue(p.CeilingPercent),
+		InitialLimit:            types.Int64Null(),
+		LimitFloorPercent:       types.Int64PointerValue(p.LimitFloorPercent),
+		LimitCeilingPercent:     types.Int64PointerValue(p.LimitCeilingPercent),
+		RequestUseRss:           types.BoolPointerValue(p.RequestUseRss),
+		LimitUseRss:             types.BoolPointerValue(p.LimitUseRss),
 	}
-	if p.MinReplicas != nil {
-		m.MinReplicas = types.Int32Value(*p.MinReplicas)
+	if p.MinRequest != nil {
+		m.MinRequest = types.Int64Value(*p.MinRequest)
 	}
-	if p.MaxReplicas != nil {
-		m.MaxReplicas = types.Int32Value(*p.MaxReplicas)
+	if p.MaxRequest != nil {
+		m.MaxRequest = types.Int64Value(*p.MaxRequest)
 	}
-	if p.MaxReplicaChangePercent != nil {
-		m.MaxReplicaChangePercent = types.Float32Value(*p.MaxReplicaChangePercent)
+	if p.LimitMultiplier != nil {
+		m.LimitMultiplier = types.Float32Value(*p.LimitMultiplier)
 	}
-	if p.ScaleDownCooldownSeconds != nil {
-		m.ScaleDownCooldownSeconds = types.Int32Value(*p.ScaleDownCooldownSeconds)
-	}
-	if p.CompositeFormula != nil {
-		m.CompositeFormula = types.StringValue(*p.CompositeFormula)
-	}
-	if len(p.Metrics) > 0 {
-		m.Metrics = hpaMetricTriggersFromProto(p.Metrics)
-	}
-	if p.Behavior != nil {
-		m.Behavior = hpaBehaviorFromProto(p.Behavior)
-	}
-	if p.Fallback != nil {
-		m.Fallback = hpaFallbackFromProto(p.Fallback)
+	if p.TargetPercentile != nil {
+		m.TargetPercentile = types.Float32Value(*p.TargetPercentile)
 	}
 	return m
 }
@@ -1225,8 +1135,8 @@ func emergencyResponseFromProto(p *apiv1.EmergencyResponseConfig) *EmergencyResp
 		OomMaxReactions:         types.Int32Value(p.OomMaxReactions),
 		OomCooldownSeconds:      types.Int32Value(p.OomCooldownSeconds),
 		CpuThrottlingEnabled:    types.BoolValue(p.CpuThrottlingEnabled),
-		CpuThrottlingThreshold:  float32OrNull(p.CpuThrottlingThreshold),
-		CpuThrottlingMultiplier: float32OrNull(p.CpuThrottlingMultiplier),
+		CpuThrottlingThreshold:  boolGatedFloat32(p.CpuThrottlingEnabled, p.CpuThrottlingThreshold),
+		CpuThrottlingMultiplier: boolGatedFloat32(p.CpuThrottlingEnabled, p.CpuThrottlingMultiplier),
 	}
 }
 
@@ -1324,186 +1234,14 @@ func containerResourceConfigFromProto(p *apiv1.ContainerResourceConfig) *Contain
 	return m
 }
 
-// ---------- HPA helpers ----------
-
-func hpaMetricTriggersToProto(ms []HPAMetricTriggerModel) []*apiv1.HPAMetricTrigger {
-	result := make([]*apiv1.HPAMetricTrigger, len(ms))
-	for i, m := range ms {
-		t := &apiv1.HPAMetricTrigger{Type: m.Type.ValueString()}
-		if !m.TargetUtilization.IsNull() && !m.TargetUtilization.IsUnknown() {
-			v := m.TargetUtilization.ValueString()
-			t.TargetUtilization = &v
-		}
-		if !m.TargetValue.IsNull() && !m.TargetValue.IsUnknown() {
-			v := m.TargetValue.ValueString()
-			t.TargetValue = &v
-		}
-		if !m.Weight.IsNull() && !m.Weight.IsUnknown() {
-			v := m.Weight.ValueString()
-			t.Weight = &v
-		}
-		if !m.Metadata.IsNull() && !m.Metadata.IsUnknown() {
-			meta := make(map[string]string)
-			for k, v := range m.Metadata.Elements() {
-				if sv, ok := v.(types.String); ok {
-					meta[k] = sv.ValueString()
-				}
-			}
-			t.Metadata = meta
-		}
-		if !m.ServerAddress.IsNull() && !m.ServerAddress.IsUnknown() {
-			v := m.ServerAddress.ValueString()
-			t.ServerAddress = &v
-		}
-		if !m.Query.IsNull() && !m.Query.IsUnknown() {
-			v := m.Query.ValueString()
-			t.Query = &v
-		}
-		if !m.ConnectorId.IsNull() && !m.ConnectorId.IsUnknown() {
-			v := m.ConnectorId.ValueString()
-			t.ConnectorId = &v
-		}
-		result[i] = t
+// boolGatedFloat32 returns null when the feature flag is false, so server-side
+// defaults for disabled sub-features don't produce an "inconsistent result
+// after apply" error.
+func boolGatedFloat32(enabled bool, v float32) types.Float32 {
+	if !enabled {
+		return types.Float32Null()
 	}
-	return result
-}
-
-func hpaMetricTriggersFromProto(ps []*apiv1.HPAMetricTrigger) []HPAMetricTriggerModel {
-	result := make([]HPAMetricTriggerModel, 0, len(ps))
-	for _, p := range ps {
-		if p == nil {
-			continue
-		}
-		m := HPAMetricTriggerModel{
-			Type:              types.StringValue(p.Type),
-			TargetUtilization: types.StringNull(),
-			TargetValue:       types.StringNull(),
-			Weight:            types.StringNull(),
-			Metadata:          types.MapNull(types.StringType),
-			ServerAddress:     types.StringNull(),
-			Query:             types.StringNull(),
-			ConnectorId:       types.StringNull(),
-		}
-		if p.TargetUtilization != nil {
-			m.TargetUtilization = types.StringValue(*p.TargetUtilization)
-		}
-		if p.TargetValue != nil {
-			m.TargetValue = types.StringValue(*p.TargetValue)
-		}
-		if p.Weight != nil {
-			m.Weight = types.StringValue(*p.Weight)
-		}
-		// The backend folds server_address/query into metadata["serverAddress"/"query"]
-		// on write and re-derives the dedicated fields on read. Strip the folded keys
-		// so metadata reflects only what the user configured.
-		metadata := make(map[string]string, len(p.Metadata))
-		for k, v := range p.Metadata {
-			if k == "serverAddress" || k == "query" {
-				continue
-			}
-			metadata[k] = v
-		}
-		if len(metadata) > 0 {
-			m.Metadata = types.MapValueMust(types.StringType, fromStringMap(metadata))
-		}
-		if p.ServerAddress != nil && *p.ServerAddress != "" {
-			m.ServerAddress = types.StringValue(*p.ServerAddress)
-		}
-		if p.Query != nil && *p.Query != "" {
-			m.Query = types.StringValue(*p.Query)
-		}
-		if p.ConnectorId != nil && *p.ConnectorId != "" {
-			m.ConnectorId = types.StringValue(*p.ConnectorId)
-		}
-		result = append(result, m)
-	}
-	return result
-}
-
-func hpaFallbackToProto(f *HPAFallbackModel) *apiv1.HPAFallback {
-	if f == nil {
-		return nil
-	}
-	p := &apiv1.HPAFallback{
-		Replicas: f.Replicas.ValueInt32(),
-	}
-	if !f.Behavior.IsNull() && !f.Behavior.IsUnknown() {
-		p.Behavior = f.Behavior.ValueString()
-	}
-	if !f.FailureThreshold.IsNull() && !f.FailureThreshold.IsUnknown() {
-		p.FailureThreshold = f.FailureThreshold.ValueInt32()
-	}
-	return p
-}
-
-func hpaFallbackFromProto(p *apiv1.HPAFallback) *HPAFallbackModel {
-	if p == nil {
-		return nil
-	}
-	return &HPAFallbackModel{
-		Replicas:         types.Int32Value(p.Replicas),
-		Behavior:         stringValue(p.Behavior),
-		FailureThreshold: int32OrNull(p.FailureThreshold),
-	}
-}
-
-func hpaBehaviorToProto(b *HPABehaviorModel) *apiv1.HPABehavior {
-	if b == nil {
-		return nil
-	}
-	return &apiv1.HPABehavior{
-		ScaleUp:   hpaScalingRulesToProto(b.ScaleUp),
-		ScaleDown: hpaScalingRulesToProto(b.ScaleDown),
-	}
-}
-
-func hpaBehaviorFromProto(p *apiv1.HPABehavior) *HPABehaviorModel {
-	if p == nil {
-		return nil
-	}
-	return &HPABehaviorModel{
-		ScaleUp:   hpaScalingRulesFromProto(p.ScaleUp),
-		ScaleDown: hpaScalingRulesFromProto(p.ScaleDown),
-	}
-}
-
-func hpaScalingRulesToProto(r *HPAScalingRulesModel) *apiv1.HPAScalingRules {
-	if r == nil {
-		return nil
-	}
-	p := &apiv1.HPAScalingRules{
-		StabilizationWindowSeconds: r.StabilizationWindowSeconds.ValueInt32(),
-		SelectPolicy:               r.SelectPolicy.ValueString(),
-	}
-	for _, pol := range r.Policies {
-		p.Policies = append(p.Policies, &apiv1.HPAScalingPolicy{
-			Type:          pol.Type.ValueString(),
-			Value:         pol.Value.ValueInt32(),
-			PeriodSeconds: pol.PeriodSeconds.ValueInt32(),
-		})
-	}
-	return p
-}
-
-func hpaScalingRulesFromProto(p *apiv1.HPAScalingRules) *HPAScalingRulesModel {
-	if p == nil {
-		return nil
-	}
-	m := &HPAScalingRulesModel{
-		StabilizationWindowSeconds: int32OrNull(p.StabilizationWindowSeconds),
-		SelectPolicy:               stringValue(p.SelectPolicy),
-	}
-	for _, pol := range p.Policies {
-		if pol == nil {
-			continue
-		}
-		m.Policies = append(m.Policies, HPAScalingPolicyModel{
-			Type:          types.StringValue(pol.Type),
-			Value:         types.Int32Value(pol.Value),
-			PeriodSeconds: types.Int32Value(pol.PeriodSeconds),
-		})
-	}
-	return m
+	return float32OrNull(v)
 }
 
 // float32OrNull returns null for the proto zero value so omitted optional
@@ -1514,11 +1252,4 @@ func float32OrNull(v float32) types.Float32 {
 		return types.Float32Null()
 	}
 	return types.Float32Value(v)
-}
-
-func int32OrNull(v int32) types.Int32 {
-	if v == 0 {
-		return types.Int32Null()
-	}
-	return types.Int32Value(v)
 }

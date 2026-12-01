@@ -70,6 +70,9 @@ const (
 	// TeamServiceSetTeamFeatureFlagsProcedure is the fully-qualified name of the TeamService's
 	// SetTeamFeatureFlags RPC.
 	TeamServiceSetTeamFeatureFlagsProcedure = "/api.v1.TeamService/SetTeamFeatureFlags"
+	// TeamServiceListStartedTeamsProcedure is the fully-qualified name of the TeamService's
+	// ListStartedTeams RPC.
+	TeamServiceListStartedTeamsProcedure = "/api.v1.TeamService/ListStartedTeams"
 )
 
 // TeamServiceClient is a client for the api.v1.TeamService service.
@@ -92,6 +95,8 @@ type TeamServiceClient interface {
 	GetTeamOnboardingStatus(context.Context, *connect.Request[v1.GetTeamOnboardingStatusRequest]) (*connect.Response[v1.GetTeamOnboardingStatusResponse], error)
 	// Feature flags (Global admin only)
 	SetTeamFeatureFlags(context.Context, *connect.Request[v1.SetTeamFeatureFlagsRequest]) (*connect.Response[v1.SetTeamFeatureFlagsResponse], error)
+	// ListStartedTeams lists the teams started from team_id, newest first.
+	ListStartedTeams(context.Context, *connect.Request[v1.ListStartedTeamsRequest]) (*connect.Response[v1.ListStartedTeamsResponse], error)
 }
 
 // NewTeamServiceClient constructs a client for the api.v1.TeamService service. By default, it uses
@@ -174,6 +179,11 @@ func NewTeamServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			baseURL+TeamServiceSetTeamFeatureFlagsProcedure,
 			opts...,
 		),
+		listStartedTeams: connect.NewClient[v1.ListStartedTeamsRequest, v1.ListStartedTeamsResponse](
+			httpClient,
+			baseURL+TeamServiceListStartedTeamsProcedure,
+			opts...,
+		),
 	}
 }
 
@@ -193,6 +203,7 @@ type teamServiceClient struct {
 	getTeamRoles            *connect.Client[v1.GetTeamRolesRequest, v1.GetTeamRolesResponse]
 	getTeamOnboardingStatus *connect.Client[v1.GetTeamOnboardingStatusRequest, v1.GetTeamOnboardingStatusResponse]
 	setTeamFeatureFlags     *connect.Client[v1.SetTeamFeatureFlagsRequest, v1.SetTeamFeatureFlagsResponse]
+	listStartedTeams        *connect.Client[v1.ListStartedTeamsRequest, v1.ListStartedTeamsResponse]
 }
 
 // CreateTeam calls api.v1.TeamService.CreateTeam.
@@ -265,6 +276,11 @@ func (c *teamServiceClient) SetTeamFeatureFlags(ctx context.Context, req *connec
 	return c.setTeamFeatureFlags.CallUnary(ctx, req)
 }
 
+// ListStartedTeams calls api.v1.TeamService.ListStartedTeams.
+func (c *teamServiceClient) ListStartedTeams(ctx context.Context, req *connect.Request[v1.ListStartedTeamsRequest]) (*connect.Response[v1.ListStartedTeamsResponse], error) {
+	return c.listStartedTeams.CallUnary(ctx, req)
+}
+
 // TeamServiceHandler is an implementation of the api.v1.TeamService service.
 type TeamServiceHandler interface {
 	// Team operations
@@ -285,6 +301,8 @@ type TeamServiceHandler interface {
 	GetTeamOnboardingStatus(context.Context, *connect.Request[v1.GetTeamOnboardingStatusRequest]) (*connect.Response[v1.GetTeamOnboardingStatusResponse], error)
 	// Feature flags (Global admin only)
 	SetTeamFeatureFlags(context.Context, *connect.Request[v1.SetTeamFeatureFlagsRequest]) (*connect.Response[v1.SetTeamFeatureFlagsResponse], error)
+	// ListStartedTeams lists the teams started from team_id, newest first.
+	ListStartedTeams(context.Context, *connect.Request[v1.ListStartedTeamsRequest]) (*connect.Response[v1.ListStartedTeamsResponse], error)
 }
 
 // NewTeamServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -363,6 +381,11 @@ func NewTeamServiceHandler(svc TeamServiceHandler, opts ...connect.HandlerOption
 		svc.SetTeamFeatureFlags,
 		opts...,
 	)
+	teamServiceListStartedTeamsHandler := connect.NewUnaryHandler(
+		TeamServiceListStartedTeamsProcedure,
+		svc.ListStartedTeams,
+		opts...,
+	)
 	return "/api.v1.TeamService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TeamServiceCreateTeamProcedure:
@@ -393,6 +416,8 @@ func NewTeamServiceHandler(svc TeamServiceHandler, opts ...connect.HandlerOption
 			teamServiceGetTeamOnboardingStatusHandler.ServeHTTP(w, r)
 		case TeamServiceSetTeamFeatureFlagsProcedure:
 			teamServiceSetTeamFeatureFlagsHandler.ServeHTTP(w, r)
+		case TeamServiceListStartedTeamsProcedure:
+			teamServiceListStartedTeamsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -456,4 +481,8 @@ func (UnimplementedTeamServiceHandler) GetTeamOnboardingStatus(context.Context, 
 
 func (UnimplementedTeamServiceHandler) SetTeamFeatureFlags(context.Context, *connect.Request[v1.SetTeamFeatureFlagsRequest]) (*connect.Response[v1.SetTeamFeatureFlagsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.TeamService.SetTeamFeatureFlags is not implemented"))
+}
+
+func (UnimplementedTeamServiceHandler) ListStartedTeams(context.Context, *connect.Request[v1.ListStartedTeamsRequest]) (*connect.Response[v1.ListStartedTeamsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.TeamService.ListStartedTeams is not implemented"))
 }

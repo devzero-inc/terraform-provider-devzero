@@ -1,0 +1,1014 @@
+syntax = "proto3";
+
+package api.v1;
+
+option go_package = "github.com/devzero-inc/services/dakr/gen/api/v1;gen";
+
+import "google/protobuf/timestamp.proto";
+
+service CostCollectionService {
+  rpc ReportInstances(InstanceReport) returns (ReportAck);
+  rpc ReportReservations(ReservationReport) returns (ReportAck);
+  rpc ReportCostAndUsage(CostAndUsageReport) returns (ReportAck);
+
+  // ── CUR 2.0 (AWS Data Exports) node billing ──
+  // trezr discovers the account's Data Exports and reports them; a user picks one
+  // in the UI; trezr pulls the selection, downloads the export, keeps the rows for
+  // this cluster's instances and ships them as hourly usage-cost line items.
+
+  // ReportDataExports upserts the list of Data Exports visible to the operator.
+  rpc ReportDataExports(DataExportReport) returns (ReportAck);
+  // GetCurExportConfig returns the export selected for this cluster, if any.
+  rpc GetCurExportConfig(GetCurExportConfigRequest) returns (GetCurExportConfigResponse);
+  // ListClusterInstances returns the cloud instance ids of this cluster's nodes,
+  // including nodes deleted since `since`, so the operator can filter the export.
+  rpc ListClusterInstances(ListClusterInstancesRequest) returns (ListClusterInstancesResponse);
+  // ReportNodeUsageCosts ships filtered hourly CUR line items for this cluster's nodes.
+  rpc ReportNodeUsageCosts(NodeUsageCostReport) returns (ReportAck);
+  // ReportCurIngestRun records the outcome of one download-and-filter pass.
+  rpc ReportCurIngestRun(CurIngestRunReport) returns (ReportAck);
+
+  // ── VPC topology and network billing ──
+  // The network cost classifier needs to know what the VPC-private IPs a pod
+  // talks to are (a NAT gateway, an interface endpoint, an RDS instance, another
+  // EC2 instance) and which zone they sit in, and the CUR reconciler needs the
+  // NAT gateway and VPC endpoint line items that never carry an instance id.
+
+  // ReportVpcTopology replaces the stored snapshot of the subnets, NAT gateways,
+  // VPC endpoints and network interfaces of every VPC this cluster's instances
+  // sit in. Sent once per CUR pass (daily) on AWS.
+  rpc ReportVpcTopology(VpcTopologyReport) returns (ReportAck);
+  // ReportNetworkUsageCosts ships the hourly CUR line items of the NAT gateways
+  // and VPC endpoints in this cluster's VPCs.
+  rpc ReportNetworkUsageCosts(NetworkUsageCostReport) returns (ReportAck);
+
+  // ── GCP BigQuery billing export node billing ──
+  // The GCP counterpart of the CUR pipeline. trezr lists the detailed usage
+  // cost export tables it can read and reports them in
+  // DataExportReport.gcp_exports; a user picks one in the UI; GetCurExportConfig
+  // returns it with provider "gcp"; trezr queries it, keeps the rows of this
+  // cluster's VMs and ships them here. The run is reported with
+  // ReportCurIngestRun exactly like a CUR pass.
+
+  // ReportGcpNodeUsageCosts ships hourly per-VM, per-SKU billed costs with the
+  // committed use discounts applied.
+  rpc ReportGcpNodeUsageCosts(GcpNodeUsageCostReport) returns (ReportAck);
+
+  // ── Azure FOCUS cost export node billing ──
+  // The Azure counterpart. trezr lists the Cost Management exports it can see
+  // and reports them in DataExportReport.azure_exports; a user picks one in the
+  // UI; GetCurExportConfig returns it with provider "azure"; trezr reads the
+  // newest run of each month from blob storage, keeps the rows of this
+  // cluster's VMs and ships them here. The run is reported with
+  // ReportCurIngestRun exactly like a CUR pass.
+
+  // ReportAzureNodeUsageCosts ships daily per-VM, per-meter billed costs.
+  // Azure cost data has no hourly grain; dakr spreads each day over the hours
+  // its metrics saw the node.
+  rpc ReportAzureNodeUsageCosts(AzureNodeUsageCostReport) returns (ReportAck);
+}
+
+
+message ReportAck {
+  bool accepted = 1;
+  string message = 2;
+}
+
+// ── InstanceReport ──
+
+message InstanceReport {
+  string cluster_name = 1;
+  string region = 2;
+  string access_tier = 3;
+  google.protobuf.Timestamp collected_at = 4;
+  oneof cloud_data {
+    AwsInstanceData aws = 5;
+    GcpInstanceData gcp = 6;
+    AzureInstanceData azure = 7;
+    // OciInstanceData oci = 8;
+    // AlibabaInstanceData alibaba = 9;
+  }
+}
+
+message AwsInstanceData {
+  repeated AwsNodeInstance nodes = 1;
+}
+
+message AwsNodeInstance {
+  string node_name = 1;
+  string instance_id = 2;
+  string instance_type = 3;
+  string availability_zone = 4;
+  string lifecycle = 5;
+  google.protobuf.Timestamp launch_time = 6;
+  string platform = 7;
+  string tenancy = 8;
+  map<string, string> labels = 9;
+  bool removed = 10;
+}
+
+message GcpInstanceData {
+  repeated GcpNodeInstance nodes = 1;
+}
+
+message GcpNodeInstance {
+  string node_name = 1;
+  string instance_id = 2;
+  string machine_type = 3;
+  string zone = 4;
+  string provisioning_model = 5;
+  google.protobuf.Timestamp creation_timestamp = 6;
+  string os_license = 7;
+  map<string, string> labels = 8;
+  bool removed = 9;
+}
+
+// ── ReservationReport ──
+
+message ReservationReport {
+  string cluster_name = 1;
+  string region = 2;
+  string access_tier = 3;
+  google.protobuf.Timestamp collected_at = 4;
+  oneof cloud_data {
+    AwsReservationData aws = 5;
+    GcpCommitmentData gcp = 6;
+    AzureReservationData azure = 7;
+    // OciReservationData oci = 8;
+    // AlibabaReservationData alibaba = 9;
+  }
+}
+
+message AwsReservationData {
+  repeated AwsReservedInstance reservations = 1;
+  repeated AwsSavingsPlan savings_plans = 2;
+}
+
+message AwsReservedInstance {
+  string reservation_id = 1;
+  string instance_type = 2;
+  int32 instance_count = 3;
+  string state = 4;
+  string offering_class = 5;
+  string offering_type = 6;
+  string scope = 7;
+  google.protobuf.Timestamp start = 8;
+  google.protobuf.Timestamp end = 9;
+  string fixed_price = 10;
+  string usage_price = 11;
+  string currency_code = 12;
+  int32 duration = 13;
+  string availability_zone = 14; // empty for Regional RIs (scope "Region"), populated for Zonal RIs
+  string account_id = 15;
+  string platform = 16;         // "Linux/UNIX", "Windows", "SUSE Linux", "Red Hat Enterprise Linux", etc.
+  string instance_tenancy = 17; // "default" or "dedicated"
+  // Sum of the hourly RecurringCharges. AWS bills a No Upfront or Partial
+  // Upfront RI here and leaves usage_price at 0.
+  string recurring_hourly_price = 18;
+}
+
+message AwsSavingsPlan {
+  string savings_plan_id = 1;
+  string savings_plan_type = 2;
+  string payment_option = 3;
+  string commitment = 4;
+  string state = 5;
+  string ec2_instance_family = 6;
+  string region = 7;
+  google.protobuf.Timestamp start = 8;
+  google.protobuf.Timestamp end = 9;
+  string upfront_payment = 10;
+  string recurring_payment = 11;
+  string currency_code = 12;
+  string account_id = 13;
+  repeated AwsSavingsPlanRate rates = 14;
+}
+
+message AwsSavingsPlanRate {
+  string instance_type = 1;   // e.g. "m5.large"
+  string region = 2;
+  string operation = 3;        // "RunInstances"
+  string product = 4;          // "Linux/UNIX", "Windows"
+  string tenancy = 5;          // "default", "dedicated"
+  string rate_per_hour = 6;    // decimal-as-string — effective $/hr under this SP
+  string currency_code = 7;
+}
+
+message GcpCommitmentData {
+  repeated GcpResourceCommitment resource_commitments = 1;
+  repeated GcpSpendCommitment spend_commitments = 2;
+}
+
+message GcpResourceCommitment {
+  string commitment_id = 1;
+  string name = 2;
+  string region = 3;
+  string status = 4;
+  string plan = 5;
+  string type = 6;
+  int64 vcpus = 7;
+  int64 memory_mb = 8;
+  int64 local_ssd_gb = 9;
+  int64 gpus = 10;
+  string gpu_type = 11;
+  google.protobuf.Timestamp start = 12;
+  google.protobuf.Timestamp end = 13;
+  bool auto_renew = 14;
+  // USD per hour. The commitment's fee rows in the BigQuery billing export
+  // once GCP has billed it, else the list price from the Cloud Billing
+  // Catalog API. Empty when neither has a price, e.g. a CUD with GPUs.
+  string hourly_fee = 15;
+}
+
+message GcpSpendCommitment {
+  string order_id = 1;
+  string display_name = 2;
+  string state = 3;
+  string service_category = 4;
+  string committed_amount = 5;
+  string currency_code = 6;
+  string plan = 7;
+  google.protobuf.Timestamp start = 8;
+  google.protobuf.Timestamp end = 9;
+}
+
+// ── CostAndUsageReport ──
+
+message CostAndUsageReport {
+  string cluster_name = 1;
+  string region = 2;
+  string access_tier = 3;
+  google.protobuf.Timestamp collected_at = 4;
+  oneof cloud_data {
+    AwsCostAndUsageData aws = 5;
+    GcpCostAndUsageData gcp = 6;
+    AzureCostAndUsageData azure = 7;
+    // OciCostAndUsageData oci = 8;
+    // AlibabaCostAndUsageData alibaba = 9;
+  }
+}
+
+message AwsCostAndUsageData {
+  AwsReservationUtilization reservation_utilization = 1;
+  AwsSavingsPlanUtilization savings_plan_utilization = 2;
+  repeated AwsServiceCost service_costs = 3;
+}
+
+message AwsReservationUtilization {
+  string utilization_percentage = 1;
+  string purchased_hours = 2;
+  string total_actual_hours = 3;
+  string unused_hours = 4;
+  string on_demand_cost_equivalent = 5;
+  string net_savings = 6;
+  string amortized_upfront = 7;
+  string amortized_recurring = 8;
+}
+
+message AwsSavingsPlanUtilization {
+  string utilization_percentage = 1;
+  string total_commitment = 2;
+  string used_commitment = 3;
+  string unused_commitment = 4;
+  string on_demand_cost_equivalent = 5;
+  string net_savings = 6;
+}
+
+message AwsServiceCost {
+  string service_name = 1;
+  string instance_type = 2;
+  string amortized_cost = 3;
+  string blended_cost = 4;
+  string unblended_cost = 5;
+  string usage_quantity = 6;
+  string unit = 7;
+  string time_period_start = 8;
+  string time_period_end = 9;
+}
+
+message GcpCostAndUsageData {
+  GcpResourceCommitmentUtilization resource_commitment_utilization = 1;
+  GcpSpendCommitmentUtilization spend_commitment_utilization = 2;
+  repeated GcpServiceCost service_costs = 3;
+}
+
+message GcpResourceCommitmentUtilization {
+  string utilization_percentage = 1;
+  string committed_vcpus = 2;
+  string used_vcpus = 3;
+  string committed_memory_mb = 4;
+  string used_memory_mb = 5;
+}
+
+message GcpSpendCommitmentUtilization {
+  string utilization_percentage = 1;
+  string committed_spend = 2;
+  string actual_spend = 3;
+  string unused_spend = 4;
+  string on_demand_cost_equivalent = 5;
+  string net_savings = 6;
+}
+
+message GcpServiceCost {
+  string service_name = 1;
+  string sku_description = 2;
+  string cost = 3;
+  string usage_quantity = 4;
+  string unit = 5;
+  string time_period_start = 6;
+  string time_period_end = 7;
+}
+
+// ── Azure ──
+
+message AzureInstanceData {
+  repeated AzureNodeInstance nodes = 1;
+}
+
+message AzureNodeInstance {
+  string node_name = 1;
+  string instance_id = 2;
+  string vm_size = 3;
+  string location = 4;
+  string priority = 5;  // Regular, Spot, Low
+  google.protobuf.Timestamp creation_timestamp = 6;
+  string os_type = 7;
+  map<string, string> labels = 8;
+  bool removed = 9;
+}
+
+message AzureReservationData {
+  repeated AzureReservedInstance reservations = 1;
+  repeated AzureSavingsPlan savings_plans = 2;
+}
+
+message AzureReservedInstance {
+  string reservation_id = 1;
+  string reservation_order_id = 2;
+  string vm_size = 3;
+  string location = 4;
+  int32 quantity = 5;
+  string state = 6;           // Succeeded, Cancelled, Expired
+  string term = 7;            // P1Y, P3Y, P5Y
+  string scope = 8;           // Single, Shared, ManagementGroup
+  string scope_resource_id = 9;
+  google.protobuf.Timestamp start = 10;
+  google.protobuf.Timestamp end = 11;
+  string effective_hourly_price = 12;
+  string currency_code = 13;
+  bool renew = 14;
+  string instance_flexibility = 15;  // On, Off
+  string applied_scope_type = 16;    // Single, Shared
+}
+
+message AzureSavingsPlan {
+  string savings_plan_id = 1;
+  string savings_plan_order_id = 2;
+  string commitment = 3;         // $/hr committed
+  string term = 4;               // P1Y, P3Y
+  string state = 5;              // Succeeded, Cancelled
+  string scope = 6;              // Shared, Single, ManagementGroup
+  string benefit_scope = 7;      // Compute, General
+  google.protobuf.Timestamp start = 8;
+  google.protobuf.Timestamp end = 9;
+  string currency_code = 10;
+  bool renew = 11;
+}
+
+message AzureCostAndUsageData {
+  AzureReservationUtilization reservation_utilization = 1;
+  AzureSavingsPlanUtilization savings_plan_utilization = 2;
+  repeated AzureServiceCost service_costs = 3;
+}
+
+message AzureReservationUtilization {
+  string utilization_percentage = 1;
+  string reserved_hours = 2;
+  string used_hours = 3;
+  string on_demand_cost_equivalent = 4;
+  string net_savings = 5;
+}
+
+message AzureSavingsPlanUtilization {
+  string utilization_percentage = 1;
+  string total_commitment = 2;
+  string used_commitment = 3;
+  string on_demand_cost_equivalent = 4;
+  string net_savings = 5;
+}
+
+message AzureServiceCost {
+  string service_name = 1;
+  string meter_category = 2;
+  string meter_subcategory = 3;
+  string amortized_cost = 4;
+  string actual_cost = 5;
+  string usage_quantity = 6;
+  string unit = 7;
+  string time_period_start = 8;
+  string time_period_end = 9;
+}
+
+// ── CUR 2.0 node billing ──
+
+message DataExportReport {
+  string cluster_name = 1;
+  string region = 2;
+  google.protobuf.Timestamp collected_at = 3;
+  repeated AwsDataExport exports = 4;
+  // Non-empty when the operator lacks bcm-data-exports permissions; the UI
+  // shows it instead of an empty list.
+  string error = 5;
+  // GCP only: the BigQuery detailed usage cost export tables trezr can read.
+  // `exports` is empty on GCP and this is empty on AWS.
+  repeated GcpBillingExport gcp_exports = 6;
+  // Azure only: the Cost Management exports trezr can see.
+  repeated AzureCostExport azure_exports = 7;
+}
+
+// AzureCostExport is one Azure Cost Management export definition and the
+// month folders trezr found for it in blob storage.
+message AzureCostExport {
+  // The export's resource id, e.g.
+  // "/subscriptions/<id>/providers/Microsoft.CostManagement/exports/<name>".
+  // The selection identity: stored as export_arn and echoed on every report
+  // trezr sends for it.
+  string export_id = 1;
+  string name = 2;
+  // Scope the export is defined at, e.g. "/subscriptions/<id>".
+  string scope = 3;
+  // "FocusCost" | "ActualCost" | "AmortizedCost" | ...
+  string type = 4;
+  // Dataset version, e.g. "1.0r2".
+  string data_version = 5;
+  // "Parquet" | "Csv"
+  string format = 6;
+  // "snappy" | "gzip" | "none"
+  string compression = 7;
+  // "Daily" | "Monthly"
+  string granularity = 8;
+  // "OverwritePreviousReport" | "CreateNewReport"
+  string overwrite = 9;
+  // "MonthToDate" | "TheLastMonth" | ...
+  string timeframe = 10;
+  // Destination storage account resource id, account name, container and
+  // the directory the export writes under.
+  string storage_account_id = 11;
+  string storage_account = 12;
+  string container = 13;
+  string root_folder_path = 14;
+  // Whether trezr can read node billing from it: a FOCUS export, daily, in
+  // Parquet or CSV. incompatible_reasons says why not.
+  bool compatible = 15;
+  repeated string incompatible_reasons = 16;
+  // "Active" | "Inactive"
+  string schedule_status = 17;
+  google.protobuf.Timestamp next_run = 18;
+  // The month folders trezr found in the container, newest first, each with
+  // the run a pass would read.
+  repeated AzureCostExportRun runs = 19;
+  // Non-empty when listing the container failed, usually a missing Storage
+  // Blob Data Reader role. The export definition is still reported.
+  string runs_error = 20;
+}
+
+// AzureCostExportRun is the newest run of one month folder of an export. Each
+// run of a month-to-date export is a full copy of the month so far.
+message AzureCostExportRun {
+  // "2026-09", from the folder name "20260901-20260930".
+  string billing_period = 1;
+  string run_id = 2;
+  google.protobuf.Timestamp submitted_at = 3;
+  int64 blob_count = 4;
+  int64 byte_count = 5;
+  int64 row_count = 6;
+  string manifest_path = 7;
+}
+
+// GcpBillingExport is one BigQuery "Detailed usage cost" billing export table
+// (gcp_billing_export_resource_v1_<BILLING_ACCOUNT_ID>), plus the Committed Use
+// Discounts export table trezr found beside it.
+message GcpBillingExport {
+  // "bigquery://<project>.<dataset>.<table>". The selection identity: it is
+  // stored as export_arn and echoed on every report trezr sends for it.
+  string export_id = 1;
+  string project_id = 2;
+  string dataset_id = 3;
+  string table_id = 4;
+  // Dataset location, e.g. "US", "EU", "us-central1". Queries must run there.
+  string location = 5;
+  // "010101-F0FFF0-10XX01", parsed from the table name.
+  string billing_account_id = 6;
+  // Whether the table has every column trezr needs. The standard usage cost
+  // export (gcp_billing_export_v1_*) has no resource.name, so it is never
+  // compatible; only the detailed export is.
+  bool compatible = 7;
+  repeated string missing_columns = 8;
+  // The CUD export table ("cud_subscriptions_export") trezr found in the same
+  // project, as "<dataset>.<table>". Empty when the CUD export is not enabled.
+  // Optional: it only names spend-based commitments.
+  string cud_table = 9;
+  // The pricing export table ("cloud_pricing_export"), same shape. Optional.
+  string pricing_table = 10;
+  google.protobuf.Timestamp last_modified = 11;
+  int64 num_rows = 12;
+  int64 num_bytes = 13;
+  // Whether the new spend-based CUD data model (discount in the price, not a
+  // credit) was detected: the table has the consumption_model column.
+  bool has_consumption_model = 14;
+  // Non-empty when trezr could list the table but not read its schema.
+  string error = 15;
+}
+
+// AwsDataExport describes one AWS Data Export (CUR 2.0) definition.
+message AwsDataExport {
+  string export_arn = 1;
+  string name = 2;
+  string description = 3;
+  string s3_bucket = 4;
+  string s3_prefix = 5;
+  string s3_region = 6;
+  // Format / compression / overwrite settings, e.g. "PARQUET", "PARQUET", "OVERWRITE_REPORT".
+  string format = 7;
+  string compression = 8;
+  string overwrite = 9;
+  // "HOURLY" | "DAILY" | "MONTHLY"
+  string time_granularity = 10;
+  // Whether the export query selects the columns trezr needs (resource ids,
+  // reservation and savings plan effective costs, public on-demand cost).
+  bool compatible = 11;
+  repeated string missing_columns = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp last_refreshed_at = 14;
+  string last_refresh_status = 15;
+  // The parquet files trezr can currently see under the export's S3 prefix,
+  // newest first, so the UI can show that AWS has delivered data and let a user
+  // read one specific file. Empty when the export has no data yet.
+  repeated AwsDataExportObject objects = 16;
+  // Non-empty when listing the export's bucket failed, typically a missing
+  // s3:ListBucket permission. The export definition is still reported.
+  string objects_error = 17;
+  // True when the export holds more parquet files than objects carries.
+  bool objects_truncated = 18;
+}
+
+// AwsDataExportObject is one parquet file of an export, as listed in S3.
+message AwsDataExportObject {
+  // Full S3 object key, e.g.
+  // "trezr-data/trezr-test/data/BILLING_PERIOD=2026-09/trezr-test-00001.snappy.parquet".
+  string key = 1;
+  int64 size_bytes = 2;
+  google.protobuf.Timestamp last_modified = 3;
+  // "2026-09", or empty for a flat layout with no BILLING_PERIOD= segment.
+  string billing_period = 4;
+  string execution_id = 5;
+  // True when the file belongs to the newest execution of its billing period,
+  // the one whose id becomes the period's checkpoint. Executions are deltas,
+  // so a whole-export pass reads every execution it has not ingested yet and
+  // an older execution's files are data too.
+  bool current_execution = 6;
+}
+
+message GetCurExportConfigRequest {}
+
+message GetCurExportConfigResponse {
+  // False when no export has been selected for this cluster yet.
+  bool configured = 1;
+  string export_arn = 2;
+  string export_name = 3;
+  string s3_bucket = 4;
+  string s3_prefix = 5;
+  string s3_region = 6;
+  // Legacy compatibility field. New selections use Unix epoch and current
+  // trezr versions ingest every usage hour in the selected export.
+  google.protobuf.Timestamp processing_started_at = 7;
+  // Export execution ids already ingested, keyed by billing period
+  // ("2026-09"), so unchanged periods can be skipped.
+  map<string, string> ingested_execution_ids = 8;
+  // When set, the one parquet object key to read instead of every file in the
+  // export. The key is always re-read: a single-file selection is a deliberate
+  // instruction, so ingested_execution_ids does not suppress it.
+  string object_key = 9;
+  // "aws" (read s3_* and export_name), "gcp" (read bq_*) or "azure" (read
+  // az_* and export_name). Empty means aws, for rows selected before GCP
+  // support.
+  string provider = 10;
+  string bq_project = 11;
+  string bq_dataset = 12;
+  string bq_table = 13;
+  string bq_location = 14;
+  // "<dataset>.<table>" of the CUD export, empty when not enabled.
+  string bq_cud_table = 15;
+  // Azure only: where the export writes. Files are under
+  // "<az_root_folder_path>/<export_name>/<YYYYMMDD-YYYYMMDD>/<run id>/".
+  string az_storage_account = 16;
+  string az_container = 17;
+  string az_root_folder_path = 18;
+}
+
+message ListClusterInstancesRequest {
+  // Include nodes deleted at or after this instant. Trezr sends Unix epoch when
+  // processing a full export so every historical EC2 node is considered.
+  google.protobuf.Timestamp since = 1;
+}
+
+message ListClusterInstancesResponse {
+  repeated ClusterInstance instances = 1;
+}
+
+// ClusterInstance maps a Kubernetes node to its cloud instance id.
+message ClusterInstance {
+  // dakr node id (uuid); echoed back on usage cost rows.
+  string node_id = 1;
+  string node_name = 2;
+  // Cloud instance id, e.g. "i-0abc123" on AWS.
+  string instance_id = 3;
+  string instance_type = 4;
+  google.protobuf.Timestamp first_seen = 5;
+  google.protobuf.Timestamp last_seen = 6;
+  // Set when the node has been deleted.
+  google.protobuf.Timestamp deleted_at = 7;
+  // GCP only: the Compute Engine numeric instance id, from the node's
+  // container.googleapis.com/instance_id annotation. Empty when unknown. A VM
+  // name is reused after the VM is deleted; the numeric id never is, so trezr
+  // prefers it when the billing row carries one.
+  string numeric_instance_id = 8;
+}
+
+message NodeUsageCostReport {
+  string cluster_name = 1;
+  string region = 2;
+  google.protobuf.Timestamp collected_at = 3;
+  string export_arn = 4;
+  repeated NodeUsageCostRow rows = 5;
+}
+
+// NodeUsageCostRow is one CUR line item for one node-hour after cost precedence
+// has been applied. An hour can carry several rows for one node: a savings plan
+// covered row and an on-demand remainder, or box usage plus EBS-optimized
+// surcharge, so the (usage_type, operation, line_item_type, commitment_arn)
+// tuple distinguishes them.
+message NodeUsageCostRow {
+  string node_id = 1;
+  string node_name = 2;
+  string instance_id = 3;
+  google.protobuf.Timestamp hour = 4;
+  // Billing period the row was read from, "2026-09".
+  string billing_period = 5;
+  // Raw CUR line_item_line_item_type: Usage | DiscountedUsage | SavingsPlanCoveredUsage.
+  string line_item_type = 6;
+  string usage_type = 7;
+  string operation = 8;
+  // Derived: on_demand | spot | reserved_instance | savings_plan.
+  string coverage = 9;
+  // Reservation ARN or savings plan ARN naming the commitment a
+  // reserved_instance / savings_plan row was billed against. Always empty for
+  // on_demand and spot. MAY ALSO be empty on a covered row: a linked account's
+  // export does not carry the ARN of a plan the payer account owns. Consumers
+  // must classify a row by `coverage`, never by whether this field is set.
+  string commitment_arn = 10;
+  // ComputeSavingsPlans | EC2InstanceSavingsPlans; empty unless savings_plan.
+  string sp_offering_type = 11;
+  string instance_type = 12;
+  string region_code = 13;
+  string usage_account_id = 14;
+  double usage_amount = 15;
+  // What was actually billed for this row after RI/SP and private pricing:
+  //   DiscountedUsage         -> reservation_net_effective_cost ?? reservation_effective_cost
+  //   SavingsPlanCoveredUsage -> savings_plan_net_savings_plan_effective_cost ?? savings_plan_savings_plan_effective_cost
+  //   otherwise               -> line_item_net_unblended_cost ?? line_item_unblended_cost
+  double effective_cost = 16;
+  // pricing_public_on_demand_cost: the public on-demand price for the same usage.
+  double on_demand_cost = 17;
+  double unblended_cost = 18;
+  // True when a "net" (private pricing) column supplied effective_cost.
+  bool net_pricing = 19;
+  string export_execution_id = 20;
+}
+
+message CurIngestRunReport {
+  string cluster_name = 1;
+  string export_arn = 2;
+  google.protobuf.Timestamp started_at = 3;
+  google.protobuf.Timestamp finished_at = 4;
+  // "success" | "error" | "skipped"
+  string status = 5;
+  string error = 6;
+  int64 rows_scanned = 7;
+  int64 rows_matched = 8;
+  int64 instances_requested = 9;
+  int64 instances_matched = 10;
+  repeated string billing_periods = 11;
+  // Execution id per billing period processed in this run.
+  map<string, string> execution_ids = 12;
+  // Objects read from S3 in this run.
+  int64 objects_read = 13;
+  int64 bytes_read = 14;
+}
+
+// ── VPC topology ──
+
+// VpcTopologyReport is one snapshot of the VPC facts the network cost
+// classifier needs, for every VPC the cluster's instances have a network
+// interface in. dakr replaces the previous snapshot: rows absent from this
+// report are soft-deleted.
+message VpcTopologyReport {
+  string cluster_name = 1;
+  string region = 2;
+  google.protobuf.Timestamp collected_at = 3;
+  // VPCs the snapshot covers, derived from the cluster's instance network
+  // interfaces.
+  repeated string vpc_ids = 4;
+  repeated VpcSubnet subnets = 5;
+  repeated VpcNatGateway nat_gateways = 6;
+  repeated VpcEndpoint vpc_endpoints = 7;
+  repeated VpcNetworkInterface network_interfaces = 8;
+}
+
+// VpcSubnet is one subnet and how its default route leaves the VPC, which is
+// what decides whether traffic from a pod on it to the internet is NAT gateway
+// processing or plain internet egress.
+message VpcSubnet {
+  string subnet_id = 1;
+  string vpc_id = 2;
+  string availability_zone = 3;
+  string cidr_block = 4;
+  // Where the subnet's 0.0.0.0/0 route points: "nat_gateway" |
+  // "internet_gateway" | "other" (a transit gateway, a peering connection, an
+  // appliance) | "none" (no default route: fully isolated).
+  string default_route_target = 5;
+  // The NAT gateway of the default route, when default_route_target is
+  // nat_gateway.
+  string nat_gateway_id = 6;
+  bool map_public_ip_on_launch = 7;
+}
+
+// VpcNatGateway is one NAT gateway. Its private IPs are what a pod's
+// connection to the internet is addressed to inside the VPC.
+message VpcNatGateway {
+  string nat_gateway_id = 1;
+  string vpc_id = 2;
+  string subnet_id = 3;
+  string availability_zone = 4;
+  repeated string private_ips = 5;
+  repeated string public_ips = 6;
+  // "public" | "private"
+  string connectivity_type = 7;
+  string state = 8;
+}
+
+// VpcEndpoint is one VPC endpoint. Gateway endpoints (S3, DynamoDB) have no IPs
+// and make traffic to those services free of NAT processing; interface
+// endpoints own network interfaces with private IPs, reported here and again
+// as network_interfaces.
+message VpcEndpoint {
+  string vpc_endpoint_id = 1;
+  string vpc_id = 2;
+  // e.g. "com.amazonaws.us-west-2.s3".
+  string service_name = 3;
+  // "Gateway" | "Interface" | "GatewayLoadBalancer"
+  string endpoint_type = 4;
+  repeated string subnet_ids = 5;
+  repeated string private_ips = 6;
+  repeated string network_interface_ids = 7;
+  string state = 8;
+}
+
+// VpcNetworkInterface is one ENI in the cluster's VPCs. The interface type,
+// description and requester are how a private IP is classified: an instance
+// attachment names the EC2 instance, "nat_gateway" is a NAT gateway, an ELB
+// description is a load balancer, an RDS description is a database.
+message VpcNetworkInterface {
+  string network_interface_id = 1;
+  string vpc_id = 2;
+  string subnet_id = 3;
+  string availability_zone = 4;
+  repeated string private_ips = 5;
+  string public_ip = 6;
+  // EC2 InterfaceType, verbatim. Note that AWS writes these snake_case
+  // EXCEPT the NAT gateway, which is camelCase:
+  // "interface" | "natGateway" | "vpc_endpoint" | "network_load_balancer" |
+  // "transit_gateway" | "lambda" | ...
+  string interface_type = 7;
+  string description = 8;
+  // Set when the interface is attached to an EC2 instance.
+  string attached_instance_id = 9;
+  // Requester of an AWS-managed interface (e.g. "amazon-elb", "amazon-rds").
+  string requester_id = 10;
+  bool requester_managed = 11;
+  string status = 12;
+}
+
+// ── Network billing ──
+
+message NetworkUsageCostReport {
+  string cluster_name = 1;
+  string region = 2;
+  google.protobuf.Timestamp collected_at = 3;
+  string export_arn = 4;
+  repeated NetworkUsageCostRow rows = 5;
+}
+
+// NetworkUsageCostRow is one CUR line item of a NAT gateway or VPC endpoint in
+// one of the cluster's VPCs: the hourly charge (NatGateway-Hours,
+// VpcEndpoint-Hours) or the per-byte processing charge (NatGateway-Bytes,
+// VpcEndpoint-Bytes). These are the network lines that never carry an EC2
+// instance id and so cannot be node billing.
+message NetworkUsageCostRow {
+  // Bare resource id: "nat-0abc..." or "vpce-0abc...". CUR carries NAT
+  // gateways as a full ARN; trezr strips it to the id.
+  string resource_id = 1;
+  // "nat_gateway" | "vpc_endpoint"
+  string resource_type = 2;
+  google.protobuf.Timestamp hour = 3;
+  // Billing period the row was read from, "2026-09".
+  string billing_period = 4;
+  string line_item_type = 5;
+  string usage_type = 6;
+  string operation = 7;
+  // "AmazonEC2" for NAT gateways, "AmazonVPC" for endpoints.
+  string product_code = 8;
+  string region_code = 9;
+  string usage_account_id = 10;
+  // Hours for the *-Hours usage types, gigabytes for the *-Bytes ones.
+  double usage_amount = 11;
+  // line_item_net_unblended_cost ?? line_item_unblended_cost.
+  double effective_cost = 12;
+  double unblended_cost = 13;
+  string export_execution_id = 14;
+}
+
+// ── GCP BigQuery billing export node billing ──
+
+message GcpNodeUsageCostReport {
+  string cluster_name = 1;
+  string region = 2;
+  google.protobuf.Timestamp collected_at = 3;
+  // GcpBillingExport.export_id of the selected export.
+  string export_id = 4;
+  repeated GcpNodeUsageCostRow rows = 5;
+}
+
+// GcpNodeUsageCostRow is one VM's usage of one SKU under one consumption model
+// in one hour, summed over every export row (GCP appends corrections as new
+// rows rather than rewriting old ones, so a sum is the only correct read).
+//
+// COVERAGE IS SPLIT INSIDE THE ROW. A resource-based CUD credits part of a
+// usage row, so one row can be partly committed and partly on demand; the
+// *_cud_* fields are the committed part and the rest is on demand. Under the
+// new spend-based CUD model GCP itself splits covered usage onto its own row
+// (consumption_model_id != "Default"), which is then wholly flex-covered.
+//
+// The partition every consumer relies on:
+//   effective_cost = resource_cud_cost + flex_cud_cost + uncommitted part
+// and for a network row the whole effective_cost is network, never compute.
+message GcpNodeUsageCostRow {
+  string node_id = 1;
+  string node_name = 2;
+  // "<project>/<zone>/<instance name>", the same id ListClusterInstances returns.
+  string instance_id = 3;
+  string numeric_instance_id = 4;
+  google.protobuf.Timestamp hour = 5;
+  // Usage month, "2026-09".
+  string billing_period = 6;
+  string project_id = 7;
+  string region = 8;
+  string zone = 9;
+  string sku_id = 10;
+  string sku_description = 11;
+  // cpu | ram | gpu | local_ssd | license | network | other
+  string resource_kind = 12;
+  // Machine family parsed from the SKU ("N2", "E2"), used to price the
+  // resource CUD fee. "N1" when the SKU names none.
+  string machine_family = 13;
+  // compute.googleapis.com/machine_spec, e.g. "n2-standard-8".
+  string machine_spec = 14;
+  // consumption_model.id: "Default", or a spend-based CUD model such as
+  // "D97B-0795-975B" (Compute Flexible CUDs 1 Year).
+  string consumption_model_id = 15;
+  string consumption_model_description = 16;
+  // consumption_model.applied_subscription_instance_id: the spend-based
+  // commitment that covered this row (new model only).
+  string subscription_instance_id = 17;
+  // Display name of that commitment, from the CUD export when it is enabled.
+  string commitment_name = 18;
+  bool spot = 19;
+  // usage.amount_in_pricing_units and usage.pricing_unit ("hour", "gibibyte hour").
+  double usage_amount = 20;
+  string pricing_unit = 21;
+  // VM-hours this row stands for. Non-zero on cpu rows only
+  // (vCPU-hours / compute.googleapis.com/cores), so summing a node-hour's rows
+  // counts the VM once.
+  double vm_hours = 22;
+
+  // Raw sums.
+  double cost = 23;
+  double cost_at_list = 24;
+  // cost_at_effective_price_default: the same usage at the account's default
+  // (on-demand, contract-discounted) price. Falls back to cost on a table
+  // without the column, where no discount is ever in the price.
+  double on_demand_cost = 25;
+  double resource_cud_credit = 26;
+  double flex_cud_credit = 27;
+  double sustained_use_credit = 28;
+  double other_credits = 29;
+
+  // Commitment fees attributed to this row. GCP bills a resource-based
+  // commitment's fee on its own row with no VM on it; trezr prices the usage
+  // the credit covered at the fee's per-unit rate for the month. A legacy
+  // spend-based fee is spread over the hour's covered usage by credit.
+  double resource_cud_fee = 30;
+  double flex_cud_fee = 31;
+
+  // What was billed: cost + every credit + both fees.
+  double effective_cost = 32;
+  // The committed part of effective_cost, and its on-demand price.
+  double resource_cud_cost = 33;
+  double resource_cud_list_cost = 34;
+  double flex_cud_cost = 35;
+  double flex_cud_list_cost = 36;
+  // vm_hours split by how they were billed; they sum to vm_hours.
+  double resource_cud_hours = 37;
+  double flex_cud_hours = 38;
+  double on_demand_hours = 39;
+  double spot_hours = 40;
+  // Fingerprint of the export state the row was read from (see
+  // CurIngestRunReport.execution_ids).
+  string export_execution_id = 41;
+}
+
+// ── Azure FOCUS cost export node billing ──
+
+message AzureNodeUsageCostReport {
+  string cluster_name = 1;
+  string region = 2;
+  google.protobuf.Timestamp collected_at = 3;
+  // AzureCostExport.export_id of the selected export.
+  string export_id = 4;
+  repeated AzureNodeUsageCostRow rows = 5;
+}
+
+// AzureNodeUsageCostRow is one VM's usage of one meter under one pricing and
+// commitment in one UTC day, summed over every export row with that key.
+//
+// THE GRAIN IS A DAY. Azure cost data has no hourly rows: a VM that ran all
+// day is one row of 24 hours. dakr spreads a day over the hours its metrics
+// saw the node.
+//
+// Every cost is in USD (the x_*InUsd columns). The partition consumers rely
+// on is the same as CUR's: a row's effective_cost is its coverage's cost, and
+// a network row's effective_cost is network, never compute.
+message AzureNodeUsageCostRow {
+  string node_id = 1;
+  string node_name = 2;
+  // Lowercased resource id, the same id ListClusterInstances returns: a VM
+  // (".../providers/microsoft.compute/virtualmachines/<name>") or a scale set
+  // instance (".../virtualmachinescalesets/<vmss>/virtualmachines/<n>").
+  string instance_id = 3;
+  // ChargePeriodStart: midnight UTC of the usage day.
+  google.protobuf.Timestamp day = 4;
+  // Usage month, "2026-09".
+  string billing_period = 5;
+  string subscription_id = 6;
+  string resource_group = 7;
+  string region = 8;
+  // x_SkuMeterCategory, e.g. "Virtual Machines", "Bandwidth".
+  string meter_category = 9;
+  string meter_subcategory = 10;
+  string meter_name = 11;
+  string meter_id = 12;
+  // ServiceType from x_SkuDetails, e.g. "Standard_D2ads_v6".
+  string vm_size = 13;
+  // compute | network | other
+  string resource_kind = 14;
+  // FOCUS PricingCategory: Standard | Committed | Dynamic | Other.
+  string pricing_category = 15;
+  string pricing_subcategory = 16;
+  // FOCUS ChargeCategory: Usage | Purchase | Adjustment | Credit | Tax.
+  string charge_category = 17;
+  // Derived: on_demand | spot | reserved_instance | savings_plan.
+  string coverage = 18;
+  // CommitmentDiscountId, the reservation or savings plan resource id.
+  // Empty unless coverage is reserved_instance or savings_plan.
+  string commitment_discount_id = 19;
+  string commitment_discount_name = 20;
+  // "Reservation" | "Savings Plan"
+  string commitment_discount_type = 21;
+  double consumed_quantity = 22;
+  string consumed_unit = 23;
+  // VM hours this row billed: consumed_quantity of a compute row metered in
+  // hours, 0 on every other row, so a node-day's rows count the VM once.
+  double vm_hours = 24;
+  double billed_cost = 25;
+  // EffectiveCost: amortized, so a reservation or savings plan hour carries
+  // its share of the commitment. What the node cost.
+  double effective_cost = 26;
+  double list_cost = 27;
+  double contracted_cost = 28;
+  // What the same usage costs without a commitment: contracted_cost, or
+  // list_cost when the export has no contracted price.
+  double on_demand_cost = 29;
+  // Fingerprint of the export run the row was read from (see
+  // CurIngestRunReport.execution_ids).
+  string export_execution_id = 30;
+}

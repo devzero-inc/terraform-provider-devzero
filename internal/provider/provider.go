@@ -217,6 +217,7 @@ func (p *DevzeroProvider) Resources(ctx context.Context) []func() resource.Resou
 		NewNodePolicyResource,
 		NewNodePolicyTargetResource,
 		NewWorkloadRuleResource,
+		NewWorkloadOptimizationPolicyResource,
 	}
 }
 

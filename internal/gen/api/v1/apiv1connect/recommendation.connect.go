@@ -81,6 +81,9 @@ const (
 	// K8SRecommendationServiceGetPolicyRecommendedDefaultsProcedure is the fully-qualified name of the
 	// K8sRecommendationService's GetPolicyRecommendedDefaults RPC.
 	K8SRecommendationServiceGetPolicyRecommendedDefaultsProcedure = "/api.v1.K8sRecommendationService/GetPolicyRecommendedDefaults"
+	// K8SRecommendationServiceGetDefaultOptimizationConfigProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GetDefaultOptimizationConfig RPC.
+	K8SRecommendationServiceGetDefaultOptimizationConfigProcedure = "/api.v1.K8sRecommendationService/GetDefaultOptimizationConfig"
 	// K8SRecommendationServiceListWorkloadRecommendationPoliciesProcedure is the fully-qualified name
 	// of the K8sRecommendationService's ListWorkloadRecommendationPolicies RPC.
 	K8SRecommendationServiceListWorkloadRecommendationPoliciesProcedure = "/api.v1.K8sRecommendationService/ListWorkloadRecommendationPolicies"
@@ -108,6 +111,9 @@ const (
 	// K8SRecommendationServiceUpdateWorkloadPolicyTargetProcedure is the fully-qualified name of the
 	// K8sRecommendationService's UpdateWorkloadPolicyTarget RPC.
 	K8SRecommendationServiceUpdateWorkloadPolicyTargetProcedure = "/api.v1.K8sRecommendationService/UpdateWorkloadPolicyTarget"
+	// K8SRecommendationServiceMoveWorkloadPolicyTargetProcedure is the fully-qualified name of the
+	// K8sRecommendationService's MoveWorkloadPolicyTarget RPC.
+	K8SRecommendationServiceMoveWorkloadPolicyTargetProcedure = "/api.v1.K8sRecommendationService/MoveWorkloadPolicyTarget"
 	// K8SRecommendationServiceDeleteWorkloadPolicyTargetProcedure is the fully-qualified name of the
 	// K8sRecommendationService's DeleteWorkloadPolicyTarget RPC.
 	K8SRecommendationServiceDeleteWorkloadPolicyTargetProcedure = "/api.v1.K8sRecommendationService/DeleteWorkloadPolicyTarget"
@@ -197,6 +203,12 @@ const (
 	// K8SRecommendationServiceDeleteNodePolicyProcedure is the fully-qualified name of the
 	// K8sRecommendationService's DeleteNodePolicy RPC.
 	K8SRecommendationServiceDeleteNodePolicyProcedure = "/api.v1.K8sRecommendationService/DeleteNodePolicy"
+	// K8SRecommendationServiceUpsertNodePolicyOverridesProcedure is the fully-qualified name of the
+	// K8sRecommendationService's UpsertNodePolicyOverrides RPC.
+	K8SRecommendationServiceUpsertNodePolicyOverridesProcedure = "/api.v1.K8sRecommendationService/UpsertNodePolicyOverrides"
+	// K8SRecommendationServiceDeleteNodePolicyOverrideProcedure is the fully-qualified name of the
+	// K8sRecommendationService's DeleteNodePolicyOverride RPC.
+	K8SRecommendationServiceDeleteNodePolicyOverrideProcedure = "/api.v1.K8sRecommendationService/DeleteNodePolicyOverride"
 	// K8SRecommendationServiceSuggestedNodePolicyProcedure is the fully-qualified name of the
 	// K8sRecommendationService's SuggestedNodePolicy RPC.
 	K8SRecommendationServiceSuggestedNodePolicyProcedure = "/api.v1.K8sRecommendationService/SuggestedNodePolicy"
@@ -206,9 +218,30 @@ const (
 	// K8SRecommendationServiceSuggestNodePolicyImprovementsProcedure is the fully-qualified name of the
 	// K8sRecommendationService's SuggestNodePolicyImprovements RPC.
 	K8SRecommendationServiceSuggestNodePolicyImprovementsProcedure = "/api.v1.K8sRecommendationService/SuggestNodePolicyImprovements"
+	// K8SRecommendationServiceGetNodeGroupSimulationContextProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GetNodeGroupSimulationContext RPC.
+	K8SRecommendationServiceGetNodeGroupSimulationContextProcedure = "/api.v1.K8sRecommendationService/GetNodeGroupSimulationContext"
+	// K8SRecommendationServiceSimulateNodeGroupProcedure is the fully-qualified name of the
+	// K8sRecommendationService's SimulateNodeGroup RPC.
+	K8SRecommendationServiceSimulateNodeGroupProcedure = "/api.v1.K8sRecommendationService/SimulateNodeGroup"
+	// K8SRecommendationServiceGetNodeSimulationContextProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GetNodeSimulationContext RPC.
+	K8SRecommendationServiceGetNodeSimulationContextProcedure = "/api.v1.K8sRecommendationService/GetNodeSimulationContext"
+	// K8SRecommendationServiceSimulateNodesProcedure is the fully-qualified name of the
+	// K8sRecommendationService's SimulateNodes RPC.
+	K8SRecommendationServiceSimulateNodesProcedure = "/api.v1.K8sRecommendationService/SimulateNodes"
+	// K8SRecommendationServicePlanSimulationPolicyEditsProcedure is the fully-qualified name of the
+	// K8sRecommendationService's PlanSimulationPolicyEdits RPC.
+	K8SRecommendationServicePlanSimulationPolicyEditsProcedure = "/api.v1.K8sRecommendationService/PlanSimulationPolicyEdits"
 	// K8SRecommendationServiceListClusterNodePolicySuggestionsProcedure is the fully-qualified name of
 	// the K8sRecommendationService's ListClusterNodePolicySuggestions RPC.
 	K8SRecommendationServiceListClusterNodePolicySuggestionsProcedure = "/api.v1.K8sRecommendationService/ListClusterNodePolicySuggestions"
+	// K8SRecommendationServiceListNodePolicyConsolidationsProcedure is the fully-qualified name of the
+	// K8sRecommendationService's ListNodePolicyConsolidations RPC.
+	K8SRecommendationServiceListNodePolicyConsolidationsProcedure = "/api.v1.K8sRecommendationService/ListNodePolicyConsolidations"
+	// K8SRecommendationServicePreviewNodePolicyConsolidationProcedure is the fully-qualified name of
+	// the K8sRecommendationService's PreviewNodePolicyConsolidation RPC.
+	K8SRecommendationServicePreviewNodePolicyConsolidationProcedure = "/api.v1.K8sRecommendationService/PreviewNodePolicyConsolidation"
 	// K8SRecommendationServiceGenerateNodePoliciesFromKarpenterProcedure is the fully-qualified name of
 	// the K8sRecommendationService's GenerateNodePoliciesFromKarpenter RPC.
 	K8SRecommendationServiceGenerateNodePoliciesFromKarpenterProcedure = "/api.v1.K8sRecommendationService/GenerateNodePoliciesFromKarpenter"
@@ -233,6 +266,9 @@ const (
 	// K8SRecommendationServiceListNodeGroupCheckpointLabelStateProcedure is the fully-qualified name of
 	// the K8sRecommendationService's ListNodeGroupCheckpointLabelState RPC.
 	K8SRecommendationServiceListNodeGroupCheckpointLabelStateProcedure = "/api.v1.K8sRecommendationService/ListNodeGroupCheckpointLabelState"
+	// K8SRecommendationServiceGetLiveMigrationReadinessProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GetLiveMigrationReadiness RPC.
+	K8SRecommendationServiceGetLiveMigrationReadinessProcedure = "/api.v1.K8sRecommendationService/GetLiveMigrationReadiness"
 	// K8SRecommendationServiceGetNodeAnnotationReadinessProcedure is the fully-qualified name of the
 	// K8sRecommendationService's GetNodeAnnotationReadiness RPC.
 	K8SRecommendationServiceGetNodeAnnotationReadinessProcedure = "/api.v1.K8sRecommendationService/GetNodeAnnotationReadiness"
@@ -263,6 +299,24 @@ const (
 	// K8SRecommendationServiceGetKarpenterAdoptionStatusProcedure is the fully-qualified name of the
 	// K8sRecommendationService's GetKarpenterAdoptionStatus RPC.
 	K8SRecommendationServiceGetKarpenterAdoptionStatusProcedure = "/api.v1.K8sRecommendationService/GetKarpenterAdoptionStatus"
+	// K8SRecommendationServicePreviewKarpenterAdoptionDriftProcedure is the fully-qualified name of the
+	// K8sRecommendationService's PreviewKarpenterAdoptionDrift RPC.
+	K8SRecommendationServicePreviewKarpenterAdoptionDriftProcedure = "/api.v1.K8sRecommendationService/PreviewKarpenterAdoptionDrift"
+	// K8SRecommendationServiceStartKarpenterNodeValidationProcedure is the fully-qualified name of the
+	// K8sRecommendationService's StartKarpenterNodeValidation RPC.
+	K8SRecommendationServiceStartKarpenterNodeValidationProcedure = "/api.v1.K8sRecommendationService/StartKarpenterNodeValidation"
+	// K8SRecommendationServiceGetKarpenterNodeValidationStatusProcedure is the fully-qualified name of
+	// the K8sRecommendationService's GetKarpenterNodeValidationStatus RPC.
+	K8SRecommendationServiceGetKarpenterNodeValidationStatusProcedure = "/api.v1.K8sRecommendationService/GetKarpenterNodeValidationStatus"
+	// K8SRecommendationServiceFinishKarpenterNodeValidationProcedure is the fully-qualified name of the
+	// K8sRecommendationService's FinishKarpenterNodeValidation RPC.
+	K8SRecommendationServiceFinishKarpenterNodeValidationProcedure = "/api.v1.K8sRecommendationService/FinishKarpenterNodeValidation"
+	// K8SRecommendationServiceAdoptKarpenterOwnershipConflictsProcedure is the fully-qualified name of
+	// the K8sRecommendationService's AdoptKarpenterOwnershipConflicts RPC.
+	K8SRecommendationServiceAdoptKarpenterOwnershipConflictsProcedure = "/api.v1.K8sRecommendationService/AdoptKarpenterOwnershipConflicts"
+	// K8SRecommendationServiceReleaseKarpenterOwnershipConflictsProcedure is the fully-qualified name
+	// of the K8sRecommendationService's ReleaseKarpenterOwnershipConflicts RPC.
+	K8SRecommendationServiceReleaseKarpenterOwnershipConflictsProcedure = "/api.v1.K8sRecommendationService/ReleaseKarpenterOwnershipConflicts"
 	// K8SRecommendationServiceReportNodePoolValidationProcedure is the fully-qualified name of the
 	// K8sRecommendationService's ReportNodePoolValidation RPC.
 	K8SRecommendationServiceReportNodePoolValidationProcedure = "/api.v1.K8sRecommendationService/ReportNodePoolValidation"
@@ -392,6 +446,9 @@ const (
 	// K8SRecommendationServicePreviewWorkloadOptimizationPolicyMatchesProcedure is the fully-qualified
 	// name of the K8sRecommendationService's PreviewWorkloadOptimizationPolicyMatches RPC.
 	K8SRecommendationServicePreviewWorkloadOptimizationPolicyMatchesProcedure = "/api.v1.K8sRecommendationService/PreviewWorkloadOptimizationPolicyMatches"
+	// K8SRecommendationServiceSearchOptimizationCandidatesProcedure is the fully-qualified name of the
+	// K8sRecommendationService's SearchOptimizationCandidates RPC.
+	K8SRecommendationServiceSearchOptimizationCandidatesProcedure = "/api.v1.K8sRecommendationService/SearchOptimizationCandidates"
 	// K8SRecommendationServiceCreateSchedulerPolicyProcedure is the fully-qualified name of the
 	// K8sRecommendationService's CreateSchedulerPolicy RPC.
 	K8SRecommendationServiceCreateSchedulerPolicyProcedure = "/api.v1.K8sRecommendationService/CreateSchedulerPolicy"
@@ -422,6 +479,12 @@ const (
 	// K8SRecommendationServicePreviewWorkloadRuleProcedure is the fully-qualified name of the
 	// K8sRecommendationService's PreviewWorkloadRule RPC.
 	K8SRecommendationServicePreviewWorkloadRuleProcedure = "/api.v1.K8sRecommendationService/PreviewWorkloadRule"
+	// K8SRecommendationServiceGetScalerMetricSeriesProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GetScalerMetricSeries RPC.
+	K8SRecommendationServiceGetScalerMetricSeriesProcedure = "/api.v1.K8sRecommendationService/GetScalerMetricSeries"
+	// K8SRecommendationServiceGetReplicaCountSeriesProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GetReplicaCountSeries RPC.
+	K8SRecommendationServiceGetReplicaCountSeriesProcedure = "/api.v1.K8sRecommendationService/GetReplicaCountSeries"
 	// K8SRecommendationServiceGetWorkloadRulesByPolicyProcedure is the fully-qualified name of the
 	// K8sRecommendationService's GetWorkloadRulesByPolicy RPC.
 	K8SRecommendationServiceGetWorkloadRulesByPolicyProcedure = "/api.v1.K8sRecommendationService/GetWorkloadRulesByPolicy"
@@ -452,9 +515,6 @@ const (
 	// K8SRecommendationServiceGetWorkloadContainerNamesProcedure is the fully-qualified name of the
 	// K8sRecommendationService's GetWorkloadContainerNames RPC.
 	K8SRecommendationServiceGetWorkloadContainerNamesProcedure = "/api.v1.K8sRecommendationService/GetWorkloadContainerNames"
-	// K8SRecommendationServiceBatchAutoOptimizeWorkloadsProcedure is the fully-qualified name of the
-	// K8sRecommendationService's BatchAutoOptimizeWorkloads RPC.
-	K8SRecommendationServiceBatchAutoOptimizeWorkloadsProcedure = "/api.v1.K8sRecommendationService/BatchAutoOptimizeWorkloads"
 	// K8SRecommendationServiceBatchUpsertManualWorkloadRulesProcedure is the fully-qualified name of
 	// the K8sRecommendationService's BatchUpsertManualWorkloadRules RPC.
 	K8SRecommendationServiceBatchUpsertManualWorkloadRulesProcedure = "/api.v1.K8sRecommendationService/BatchUpsertManualWorkloadRules"
@@ -464,6 +524,9 @@ const (
 	// K8SRecommendationServiceApplyOneTimeOptimizationProcedure is the fully-qualified name of the
 	// K8sRecommendationService's ApplyOneTimeOptimization RPC.
 	K8SRecommendationServiceApplyOneTimeOptimizationProcedure = "/api.v1.K8sRecommendationService/ApplyOneTimeOptimization"
+	// K8SRecommendationServiceForceWorkloadRuleRecommendationProcedure is the fully-qualified name of
+	// the K8sRecommendationService's ForceWorkloadRuleRecommendation RPC.
+	K8SRecommendationServiceForceWorkloadRuleRecommendationProcedure = "/api.v1.K8sRecommendationService/ForceWorkloadRuleRecommendation"
 	// K8SRecommendationServiceDeleteRuleAndApplyRecommendationProcedure is the fully-qualified name of
 	// the K8sRecommendationService's DeleteRuleAndApplyRecommendation RPC.
 	K8SRecommendationServiceDeleteRuleAndApplyRecommendationProcedure = "/api.v1.K8sRecommendationService/DeleteRuleAndApplyRecommendation"
@@ -551,6 +614,18 @@ const (
 	// fully-qualified name of the K8sRecommendationService's
 	// PreviewForensicSnapshotRecommendationConfig RPC.
 	K8SRecommendationServicePreviewForensicSnapshotRecommendationConfigProcedure = "/api.v1.K8sRecommendationService/PreviewForensicSnapshotRecommendationConfig"
+	// K8SRecommendationServiceGenerateWorkloadPolicyIaCProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GenerateWorkloadPolicyIaC RPC.
+	K8SRecommendationServiceGenerateWorkloadPolicyIaCProcedure = "/api.v1.K8sRecommendationService/GenerateWorkloadPolicyIaC"
+	// K8SRecommendationServiceGenerateNodePolicyIaCProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GenerateNodePolicyIaC RPC.
+	K8SRecommendationServiceGenerateNodePolicyIaCProcedure = "/api.v1.K8sRecommendationService/GenerateNodePolicyIaC"
+	// K8SRecommendationServiceGenerateWorkloadRuleIaCProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GenerateWorkloadRuleIaC RPC.
+	K8SRecommendationServiceGenerateWorkloadRuleIaCProcedure = "/api.v1.K8sRecommendationService/GenerateWorkloadRuleIaC"
+	// K8SRecommendationServiceGenerateClusterIaCProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GenerateClusterIaC RPC.
+	K8SRecommendationServiceGenerateClusterIaCProcedure = "/api.v1.K8sRecommendationService/GenerateClusterIaC"
 )
 
 // K8SRecommendationServiceClient is a client for the api.v1.K8sRecommendationService service.
@@ -583,6 +658,11 @@ type K8SRecommendationServiceClient interface {
 	CreateWorkloadRecommendationPolicy(context.Context, *connect.Request[v1.CreateWorkloadRecommendationPolicyRequest]) (*connect.Response[v1.CreateWorkloadRecommendationPolicyResponse], error)
 	GetWorkloadRecommendationPolicy(context.Context, *connect.Request[v1.GetWorkloadRecommendationPolicyRequest]) (*connect.Response[v1.GetWorkloadRecommendationPolicyResponse], error)
 	GetPolicyRecommendedDefaults(context.Context, *connect.Request[v1.GetPolicyRecommendedDefaultsRequest]) (*connect.Response[v1.GetPolicyRecommendedDefaultsResponse], error)
+	// GetDefaultOptimizationConfig returns the canonical MPA v2 default
+	// optimization configuration (the fresh auto / DevZero-recommended /
+	// default-policy values) so the frontend can source every default from one
+	// place instead of hardcoding them.
+	GetDefaultOptimizationConfig(context.Context, *connect.Request[v1.GetDefaultOptimizationConfigRequest]) (*connect.Response[v1.GetDefaultOptimizationConfigResponse], error)
 	ListWorkloadRecommendationPolicies(context.Context, *connect.Request[v1.ListWorkloadRecommendationPoliciesRequest]) (*connect.Response[v1.ListWorkloadRecommendationPoliciesResponse], error)
 	UpdateWorkloadRecommendationPolicy(context.Context, *connect.Request[v1.UpdateWorkloadRecommendationPolicyRequest]) (*connect.Response[v1.UpdateWorkloadRecommendationPolicyResponse], error)
 	DeleteWorkloadRecommendationPolicy(context.Context, *connect.Request[v1.DeleteWorkloadRecommendationPolicyRequest]) (*connect.Response[v1.DeleteWorkloadRecommendationPolicyResponse], error)
@@ -594,6 +674,7 @@ type K8SRecommendationServiceClient interface {
 	GetWorkloadPolicyTarget(context.Context, *connect.Request[v1.GetWorkloadPolicyTargetRequest]) (*connect.Response[v1.GetWorkloadPolicyTargetResponse], error)
 	ListWorkloadPolicyTargets(context.Context, *connect.Request[v1.ListWorkloadPolicyTargetsRequest]) (*connect.Response[v1.ListWorkloadPolicyTargetsResponse], error)
 	UpdateWorkloadPolicyTarget(context.Context, *connect.Request[v1.UpdateWorkloadPolicyTargetRequest]) (*connect.Response[v1.UpdateWorkloadPolicyTargetResponse], error)
+	MoveWorkloadPolicyTarget(context.Context, *connect.Request[v1.MoveWorkloadPolicyTargetRequest]) (*connect.Response[v1.MoveWorkloadPolicyTargetResponse], error)
 	DeleteWorkloadPolicyTarget(context.Context, *connect.Request[v1.DeleteWorkloadPolicyTargetRequest]) (*connect.Response[v1.DeleteWorkloadPolicyTargetResponse], error)
 	ToggleWorkloadPolicyTargets(context.Context, *connect.Request[v1.ToggleWorkloadPolicyTargetsRequest]) (*connect.Response[v1.ToggleWorkloadPolicyTargetsResponse], error)
 	PreviewWorkloadPolicyTargetMatches(context.Context, *connect.Request[v1.PreviewWorkloadPolicyTargetMatchesRequest]) (*connect.Response[v1.PreviewWorkloadPolicyTargetMatchesResponse], error)
@@ -651,6 +732,11 @@ type K8SRecommendationServiceClient interface {
 	ListNodePolicies(context.Context, *connect.Request[v1.ListNodePoliciesRequest]) (*connect.Response[v1.ListNodePoliciesResponse], error)
 	UpdateNodePolicy(context.Context, *connect.Request[v1.UpdateNodePolicyRequest]) (*connect.Response[v1.UpdateNodePolicyResponse], error)
 	DeleteNodePolicy(context.Context, *connect.Request[v1.DeleteNodePolicyRequest]) (*connect.Response[v1.DeleteNodePolicyResponse], error)
+	// UpsertNodePolicyOverrides replaces the whole scheduled-override set of one
+	// node policy. Entries without id are created, with id are updated, and
+	// live overrides missing from the request are deleted.
+	UpsertNodePolicyOverrides(context.Context, *connect.Request[v1.UpsertNodePolicyOverridesRequest]) (*connect.Response[v1.UpsertNodePolicyOverridesResponse], error)
+	DeleteNodePolicyOverride(context.Context, *connect.Request[v1.DeleteNodePolicyOverrideRequest]) (*connect.Response[v1.DeleteNodePolicyOverrideResponse], error)
 	SuggestedNodePolicy(context.Context, *connect.Request[v1.SuggestedNodePolicyRequest]) (*connect.Response[v1.SuggestedNodePolicyResponse], error)
 	SuggestedKarpenterConfig(context.Context, *connect.Request[v1.SuggestedKarpenterConfigRequest]) (*connect.Response[v1.SuggestedKarpenterConfigResponse], error)
 	// SuggestNodePolicyImprovements returns evidence-cited improvement suggestions for a
@@ -659,6 +745,27 @@ type K8SRecommendationServiceClient interface {
 	// synchronously when the row is missing or stale (policy edited since, or the rule
 	// engine version changed). Inline drafts (`policy` set) always compute live.
 	SuggestNodePolicyImprovements(context.Context, *connect.Request[v1.SuggestNodePolicyImprovementsRequest]) (*connect.Response[v1.SuggestNodePolicyImprovementsResponse], error)
+	// Read-only what-if for one node group: baseline fleet, seed constraints
+	// derived from the group, and whether simulation is supported here.
+	GetNodeGroupSimulationContext(context.Context, *connect.Request[v1.GetNodeGroupSimulationContextRequest]) (*connect.Response[v1.GetNodeGroupSimulationContextResponse], error)
+	// Bin-packs the group's running pods onto the instance types the
+	// constraints admit and prices the result. Persists nothing.
+	SimulateNodeGroup(context.Context, *connect.Request[v1.SimulateNodeGroupRequest]) (*connect.Response[v1.SimulateNodeGroupResponse], error)
+	// GetNodeSimulationContext returns one row per live node in the cluster:
+	// what the Simulation tab shows and what its candidate pre-select reads.
+	// Read-only. Fails with FAILED_PRECONDITION when more than 5000 rows
+	// would be returned.
+	GetNodeSimulationContext(context.Context, *connect.Request[v1.GetNodeSimulationContextRequest]) (*connect.Response[v1.GetNodeSimulationContextResponse], error)
+	// SimulateNodes retires the selected nodes: their pods fill the remaining
+	// nodes of each pool first, the overflow is packed onto new nodes under
+	// the mode's constraints. Read-only; persists nothing.
+	SimulateNodes(context.Context, *connect.Request[v1.SimulateNodesRequest]) (*connect.Response[v1.SimulateNodesResponse], error)
+	// PlanSimulationPolicyEdits lists, per pool of a node simulation, the edits
+	// to the node policy behind the pool's NodePool that let it run the
+	// instance types the simulation planned, and the policy with them made.
+	// Read-only: saving goes through UpdateNodePolicy. Called again after a
+	// save, it reports whether the cluster's NodePool has the change yet.
+	PlanSimulationPolicyEdits(context.Context, *connect.Request[v1.PlanSimulationPolicyEditsRequest]) (*connect.Response[v1.PlanSimulationPolicyEditsResponse], error)
 	// ListClusterNodePolicySuggestions returns the latest suggestions for every node
 	// policy on a cluster — dakr-authored and cluster-managed mirrors alike — one entry
 	// per policy, so a cluster-wide triage view does not need one
@@ -673,6 +780,26 @@ type K8SRecommendationServiceClient interface {
 	// still goes through SuggestNodePolicyImprovements for that one policy, which is
 	// where the compiled accept-all/per-field composition already lives.
 	ListClusterNodePolicySuggestions(context.Context, *connect.Request[v1.ListClusterNodePolicySuggestionsRequest]) (*connect.Response[v1.ListClusterNodePolicySuggestionsResponse], error)
+	// ListNodePolicyConsolidations returns consolidation findings — nodeclass
+	// duplicates, cross-cluster policy duplicates, and (from Phase B) NodePool
+	// merge groups. Precomputed only: it never computes live, so a cluster with
+	// fifty policies cannot block this call on a synchronous evidence load. A
+	// missing run, or one from an older engine, is reported via `stale` rather
+	// than blocking the response; it is filled on a cadence by a background job,
+	// not refreshed on demand by this call.
+	//
+	// With cluster_id set the response is that cluster's findings. With
+	// cluster_id empty it is the team-scoped findings, which is where
+	// cross-cluster duplicates live — they belong to no single cluster.
+	ListNodePolicyConsolidations(context.Context, *connect.Request[v1.ListNodePolicyConsolidationsRequest]) (*connect.Response[v1.ListNodePolicyConsolidationsResponse], error)
+	// PreviewNodePolicyConsolidation takes a set of node policies or NodePools the
+	// USER selected on one cluster and returns the consolidated policies it would
+	// produce, with every consequence stated. Writes nothing: acceptance is
+	// CreateNodePolicies for a proposal and DeleteNodePolicy for what it replaces.
+	//
+	// Reads scope to the selection's node groups rather than the cluster, which is
+	// what keeps this synchronous — see maxConsolidationSelection.
+	PreviewNodePolicyConsolidation(context.Context, *connect.Request[v1.PreviewNodePolicyConsolidationRequest]) (*connect.Response[v1.PreviewNodePolicyConsolidationResponse], error)
 	// GenerateNodePoliciesFromKarpenter generates NodePolicy objects from existing Karpenter resources
 	// (NodePools and EC2NodeClasses) for a given cluster.
 	GenerateNodePoliciesFromKarpenter(context.Context, *connect.Request[v1.GenerateNodePoliciesFromKarpenterRequest]) (*connect.Response[v1.GenerateNodePoliciesFromKarpenterResponse], error)
@@ -713,6 +840,13 @@ type K8SRecommendationServiceClient interface {
 	// column. Scoped to one node group so the per-panel-open payload stays
 	// bounded.
 	ListNodeGroupCheckpointLabelState(context.Context, *connect.Request[v1.ListNodeGroupCheckpointLabelStateRequest]) (*connect.Response[v1.ListNodeGroupCheckpointLabelStateResponse], error)
+	// GetLiveMigrationReadiness reports, per cluster, how many nodes currently
+	// run a Ready DevZero node agent that has verified live-migration support
+	// (the node carries dakr.devzero.io/live-migration-ready=true). Policy
+	// writes that enable live migration are refused when every checked
+	// cluster reports zero, and the policy form disables the toggle for the
+	// same reason.
+	GetLiveMigrationReadiness(context.Context, *connect.Request[v1.GetLiveMigrationReadinessRequest]) (*connect.Response[v1.GetLiveMigrationReadinessResponse], error)
 	// GetNodeAnnotationReadiness checks how many nodes in a cluster have been
 	// annotated with AWS metadata by the Karpenter fork's node metadata controller.
 	GetNodeAnnotationReadiness(context.Context, *connect.Request[v1.GetNodeAnnotationReadinessRequest]) (*connect.Response[v1.GetNodeAnnotationReadinessResponse], error)
@@ -731,6 +865,17 @@ type K8SRecommendationServiceClient interface {
 	AcknowledgeKarpenterOwnershipConflict(context.Context, *connect.Request[v1.AcknowledgeKarpenterOwnershipConflictRequest]) (*connect.Response[v1.AcknowledgeKarpenterOwnershipConflictResponse], error)
 	GetKarpenterSourceResources(context.Context, *connect.Request[v1.GetKarpenterSourceResourcesRequest]) (*connect.Response[v1.GetKarpenterSourceResourcesResponse], error)
 	GetKarpenterAdoptionStatus(context.Context, *connect.Request[v1.GetKarpenterAdoptionStatusRequest]) (*connect.Response[v1.GetKarpenterAdoptionStatusResponse], error)
+	// Predicts, before the Activate step enables the targets, whether applying
+	// each pool's compiled NodePool and NodeClass would change their Karpenter
+	// drift hash and so replace the pool's nodes.
+	PreviewKarpenterAdoptionDrift(context.Context, *connect.Request[v1.PreviewKarpenterAdoptionDriftRequest]) (*connect.Response[v1.PreviewKarpenterAdoptionDriftResponse], error)
+	// The Validate step: ask dzkarp to launch one test node per NodePool,
+	// watch the NodeClaims come up, then remove them.
+	StartKarpenterNodeValidation(context.Context, *connect.Request[v1.StartKarpenterNodeValidationRequest]) (*connect.Response[v1.StartKarpenterNodeValidationResponse], error)
+	GetKarpenterNodeValidationStatus(context.Context, *connect.Request[v1.GetKarpenterNodeValidationStatusRequest]) (*connect.Response[v1.GetKarpenterNodeValidationStatusResponse], error)
+	FinishKarpenterNodeValidation(context.Context, *connect.Request[v1.FinishKarpenterNodeValidationRequest]) (*connect.Response[v1.FinishKarpenterNodeValidationResponse], error)
+	AdoptKarpenterOwnershipConflicts(context.Context, *connect.Request[v1.AdoptKarpenterOwnershipConflictsRequest]) (*connect.Response[v1.AdoptKarpenterOwnershipConflictsResponse], error)
+	ReleaseKarpenterOwnershipConflicts(context.Context, *connect.Request[v1.ReleaseKarpenterOwnershipConflictsRequest]) (*connect.Response[v1.ReleaseKarpenterOwnershipConflictsResponse], error)
 	// NodePool validation phone-home
 	ReportNodePoolValidation(context.Context, *connect.Request[v1.ReportNodePoolValidationRequest]) (*connect.Response[v1.ReportNodePoolValidationResponse], error)
 	GetNodePoolValidations(context.Context, *connect.Request[v1.GetNodePoolValidationsRequest]) (*connect.Response[v1.GetNodePoolValidationsResponse], error)
@@ -793,6 +938,15 @@ type K8SRecommendationServiceClient interface {
 	// targeting fields (policy_id optional — set in edit mode to distinguish
 	// "already owned by this policy" from "owned by someone else").
 	PreviewWorkloadOptimizationPolicyMatches(context.Context, *connect.Request[v1.PreviewWorkloadOptimizationPolicyMatchesRequest]) (*connect.Response[v1.PreviewWorkloadOptimizationPolicyMatchesResponse], error)
+	// SearchOptimizationCandidates is the generator's BY-WORKLOAD path (ADR
+	// 0006): it applies the full filter set — static selectors PLUS dynamic
+	// filters (health, behavioural signals, optimization state, disabled
+	// state) — and returns the concrete workloads now, with ownership and a
+	// rollup, keyset-paginated. Dynamic filters live only here, never on the
+	// policy path. The result feeds BatchPreviewWorkloadRules (impact) and
+	// BatchUpsertManualWorkloadRules (one-time rules) — it never creates a
+	// policy. Read-only.
+	SearchOptimizationCandidates(context.Context, *connect.Request[v1.SearchOptimizationCandidatesRequest]) (*connect.Response[v1.SearchOptimizationCandidatesResponse], error)
 	// Scheduler Policies: CRUD + targeting preview
 	CreateSchedulerPolicy(context.Context, *connect.Request[v1.CreateSchedulerPolicyRequest]) (*connect.Response[v1.CreateSchedulerPolicyResponse], error)
 	ListSchedulerPolicies(context.Context, *connect.Request[v1.ListSchedulerPoliciesRequest]) (*connect.Response[v1.ListSchedulerPoliciesResponse], error)
@@ -808,6 +962,10 @@ type K8SRecommendationServiceClient interface {
 	// The sole way to change an EXISTING rule's disabled state. See message doc.
 	ToggleWorkloadRuleDisabled(context.Context, *connect.Request[v1.ToggleWorkloadRuleDisabledRequest]) (*connect.Response[v1.ToggleWorkloadRuleDisabledResponse], error)
 	PreviewWorkloadRule(context.Context, *connect.Request[v1.PreviewWorkloadRuleRequest]) (*connect.Response[v1.PreviewWorkloadRuleResponse], error)
+	// GetScalerMetricSeries returns time-series data for KEDA scaler metrics on a workload.
+	GetScalerMetricSeries(context.Context, *connect.Request[v1.GetScalerMetricSeriesRequest]) (*connect.Response[v1.GetScalerMetricSeriesResponse], error)
+	// GetReplicaCountSeries returns the desired/ready/available replica-count time series for a workload.
+	GetReplicaCountSeries(context.Context, *connect.Request[v1.GetReplicaCountSeriesRequest]) (*connect.Response[v1.GetReplicaCountSeriesResponse], error)
 	GetWorkloadRulesByPolicy(context.Context, *connect.Request[v1.GetWorkloadRulesByPolicyRequest]) (*connect.Response[v1.GetWorkloadRulesByPolicyResponse], error)
 	ListWorkloadRules(context.Context, *connect.Request[v1.ListWorkloadRulesRequest]) (*connect.Response[v1.ListWorkloadRulesResponse], error)
 	GetWorkloadRuleByID(context.Context, *connect.Request[v1.GetWorkloadRuleByIDRequest]) (*connect.Response[v1.GetWorkloadRuleByIDResponse], error)
@@ -818,10 +976,10 @@ type K8SRecommendationServiceClient interface {
 	BulkDeleteWorkloadRules(context.Context, *connect.Request[v1.BulkDeleteWorkloadRulesRequest]) (*connect.Response[v1.BulkDeleteWorkloadRulesResponse], error)
 	BulkToggleWorkloadRulesDisabled(context.Context, *connect.Request[v1.BulkToggleWorkloadRulesDisabledRequest]) (*connect.Response[v1.BulkToggleWorkloadRulesDisabledResponse], error)
 	GetWorkloadContainerNames(context.Context, *connect.Request[v1.GetWorkloadContainerNamesRequest]) (*connect.Response[v1.GetWorkloadContainerNamesResponse], error)
-	BatchAutoOptimizeWorkloads(context.Context, *connect.Request[v1.BatchAutoOptimizeWorkloadsRequest]) (*connect.Response[v1.BatchAutoOptimizeWorkloadsResponse], error)
 	BatchUpsertManualWorkloadRules(context.Context, *connect.Request[v1.BatchUpsertManualWorkloadRulesRequest]) (*connect.Response[v1.BatchUpsertManualWorkloadRulesResponse], error)
 	BatchPreviewWorkloadRules(context.Context, *connect.Request[v1.BatchPreviewWorkloadRulesRequest]) (*connect.Response[v1.BatchPreviewWorkloadRulesResponse], error)
 	ApplyOneTimeOptimization(context.Context, *connect.Request[v1.ApplyOneTimeOptimizationRequest]) (*connect.Response[v1.ApplyOneTimeOptimizationResponse], error)
+	ForceWorkloadRuleRecommendation(context.Context, *connect.Request[v1.ForceWorkloadRuleRecommendationRequest]) (*connect.Response[v1.ForceWorkloadRuleRecommendationResponse], error)
 	// DeleteRuleAndApplyRecommendation is the v2 panic button: atomically deletes a WorkloadRule
 	// (triggering CRD removal from the cluster) and creates a one-time WorkloadRecommendation
 	// from user-adjusted values. After this call the workload receives no further auto-recommendations
@@ -866,6 +1024,11 @@ type K8SRecommendationServiceClient interface {
 	// then the handlers return CodeUnimplemented.
 	PreviewSnapshotRecommendationConfig(context.Context, *connect.Request[v1.PreviewSnapshotRecommendationConfigRequest]) (*connect.Response[v1.PreviewSnapshotRecommendationConfigResponse], error)
 	PreviewForensicSnapshotRecommendationConfig(context.Context, *connect.Request[v1.PreviewForensicSnapshotRecommendationConfigRequest]) (*connect.Response[v1.PreviewForensicSnapshotRecommendationConfigResponse], error)
+	// IaC export RPCs
+	GenerateWorkloadPolicyIaC(context.Context, *connect.Request[v1.GenerateWorkloadPolicyIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error)
+	GenerateNodePolicyIaC(context.Context, *connect.Request[v1.GenerateNodePolicyIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error)
+	GenerateWorkloadRuleIaC(context.Context, *connect.Request[v1.GenerateWorkloadRuleIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error)
+	GenerateClusterIaC(context.Context, *connect.Request[v1.GenerateClusterIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error)
 }
 
 // NewK8SRecommendationServiceClient constructs a client for the api.v1.K8sRecommendationService
@@ -958,6 +1121,11 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 			baseURL+K8SRecommendationServiceGetPolicyRecommendedDefaultsProcedure,
 			opts...,
 		),
+		getDefaultOptimizationConfig: connect.NewClient[v1.GetDefaultOptimizationConfigRequest, v1.GetDefaultOptimizationConfigResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGetDefaultOptimizationConfigProcedure,
+			opts...,
+		),
 		listWorkloadRecommendationPolicies: connect.NewClient[v1.ListWorkloadRecommendationPoliciesRequest, v1.ListWorkloadRecommendationPoliciesResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceListWorkloadRecommendationPoliciesProcedure,
@@ -1001,6 +1169,11 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 		updateWorkloadPolicyTarget: connect.NewClient[v1.UpdateWorkloadPolicyTargetRequest, v1.UpdateWorkloadPolicyTargetResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceUpdateWorkloadPolicyTargetProcedure,
+			opts...,
+		),
+		moveWorkloadPolicyTarget: connect.NewClient[v1.MoveWorkloadPolicyTargetRequest, v1.MoveWorkloadPolicyTargetResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceMoveWorkloadPolicyTargetProcedure,
 			opts...,
 		),
 		deleteWorkloadPolicyTarget: connect.NewClient[v1.DeleteWorkloadPolicyTargetRequest, v1.DeleteWorkloadPolicyTargetResponse](
@@ -1148,6 +1321,16 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 			baseURL+K8SRecommendationServiceDeleteNodePolicyProcedure,
 			opts...,
 		),
+		upsertNodePolicyOverrides: connect.NewClient[v1.UpsertNodePolicyOverridesRequest, v1.UpsertNodePolicyOverridesResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceUpsertNodePolicyOverridesProcedure,
+			opts...,
+		),
+		deleteNodePolicyOverride: connect.NewClient[v1.DeleteNodePolicyOverrideRequest, v1.DeleteNodePolicyOverrideResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceDeleteNodePolicyOverrideProcedure,
+			opts...,
+		),
 		suggestedNodePolicy: connect.NewClient[v1.SuggestedNodePolicyRequest, v1.SuggestedNodePolicyResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceSuggestedNodePolicyProcedure,
@@ -1163,9 +1346,44 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 			baseURL+K8SRecommendationServiceSuggestNodePolicyImprovementsProcedure,
 			opts...,
 		),
+		getNodeGroupSimulationContext: connect.NewClient[v1.GetNodeGroupSimulationContextRequest, v1.GetNodeGroupSimulationContextResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGetNodeGroupSimulationContextProcedure,
+			opts...,
+		),
+		simulateNodeGroup: connect.NewClient[v1.SimulateNodeGroupRequest, v1.SimulateNodeGroupResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceSimulateNodeGroupProcedure,
+			opts...,
+		),
+		getNodeSimulationContext: connect.NewClient[v1.GetNodeSimulationContextRequest, v1.GetNodeSimulationContextResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGetNodeSimulationContextProcedure,
+			opts...,
+		),
+		simulateNodes: connect.NewClient[v1.SimulateNodesRequest, v1.SimulateNodesResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceSimulateNodesProcedure,
+			opts...,
+		),
+		planSimulationPolicyEdits: connect.NewClient[v1.PlanSimulationPolicyEditsRequest, v1.PlanSimulationPolicyEditsResponse](
+			httpClient,
+			baseURL+K8SRecommendationServicePlanSimulationPolicyEditsProcedure,
+			opts...,
+		),
 		listClusterNodePolicySuggestions: connect.NewClient[v1.ListClusterNodePolicySuggestionsRequest, v1.ListClusterNodePolicySuggestionsResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceListClusterNodePolicySuggestionsProcedure,
+			opts...,
+		),
+		listNodePolicyConsolidations: connect.NewClient[v1.ListNodePolicyConsolidationsRequest, v1.ListNodePolicyConsolidationsResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceListNodePolicyConsolidationsProcedure,
+			opts...,
+		),
+		previewNodePolicyConsolidation: connect.NewClient[v1.PreviewNodePolicyConsolidationRequest, v1.PreviewNodePolicyConsolidationResponse](
+			httpClient,
+			baseURL+K8SRecommendationServicePreviewNodePolicyConsolidationProcedure,
 			opts...,
 		),
 		generateNodePoliciesFromKarpenter: connect.NewClient[v1.GenerateNodePoliciesFromKarpenterRequest, v1.GenerateNodePoliciesFromKarpenterResponse](
@@ -1206,6 +1424,11 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 		listNodeGroupCheckpointLabelState: connect.NewClient[v1.ListNodeGroupCheckpointLabelStateRequest, v1.ListNodeGroupCheckpointLabelStateResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceListNodeGroupCheckpointLabelStateProcedure,
+			opts...,
+		),
+		getLiveMigrationReadiness: connect.NewClient[v1.GetLiveMigrationReadinessRequest, v1.GetLiveMigrationReadinessResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGetLiveMigrationReadinessProcedure,
 			opts...,
 		),
 		getNodeAnnotationReadiness: connect.NewClient[v1.GetNodeAnnotationReadinessRequest, v1.GetNodeAnnotationReadinessResponse](
@@ -1256,6 +1479,36 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 		getKarpenterAdoptionStatus: connect.NewClient[v1.GetKarpenterAdoptionStatusRequest, v1.GetKarpenterAdoptionStatusResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceGetKarpenterAdoptionStatusProcedure,
+			opts...,
+		),
+		previewKarpenterAdoptionDrift: connect.NewClient[v1.PreviewKarpenterAdoptionDriftRequest, v1.PreviewKarpenterAdoptionDriftResponse](
+			httpClient,
+			baseURL+K8SRecommendationServicePreviewKarpenterAdoptionDriftProcedure,
+			opts...,
+		),
+		startKarpenterNodeValidation: connect.NewClient[v1.StartKarpenterNodeValidationRequest, v1.StartKarpenterNodeValidationResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceStartKarpenterNodeValidationProcedure,
+			opts...,
+		),
+		getKarpenterNodeValidationStatus: connect.NewClient[v1.GetKarpenterNodeValidationStatusRequest, v1.GetKarpenterNodeValidationStatusResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGetKarpenterNodeValidationStatusProcedure,
+			opts...,
+		),
+		finishKarpenterNodeValidation: connect.NewClient[v1.FinishKarpenterNodeValidationRequest, v1.FinishKarpenterNodeValidationResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceFinishKarpenterNodeValidationProcedure,
+			opts...,
+		),
+		adoptKarpenterOwnershipConflicts: connect.NewClient[v1.AdoptKarpenterOwnershipConflictsRequest, v1.AdoptKarpenterOwnershipConflictsResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceAdoptKarpenterOwnershipConflictsProcedure,
+			opts...,
+		),
+		releaseKarpenterOwnershipConflicts: connect.NewClient[v1.ReleaseKarpenterOwnershipConflictsRequest, v1.ReleaseKarpenterOwnershipConflictsResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceReleaseKarpenterOwnershipConflictsProcedure,
 			opts...,
 		),
 		reportNodePoolValidation: connect.NewClient[v1.ReportNodePoolValidationRequest, v1.ReportNodePoolValidationResponse](
@@ -1473,6 +1726,11 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 			baseURL+K8SRecommendationServicePreviewWorkloadOptimizationPolicyMatchesProcedure,
 			opts...,
 		),
+		searchOptimizationCandidates: connect.NewClient[v1.SearchOptimizationCandidatesRequest, v1.SearchOptimizationCandidatesResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceSearchOptimizationCandidatesProcedure,
+			opts...,
+		),
 		createSchedulerPolicy: connect.NewClient[v1.CreateSchedulerPolicyRequest, v1.CreateSchedulerPolicyResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceCreateSchedulerPolicyProcedure,
@@ -1521,6 +1779,16 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 		previewWorkloadRule: connect.NewClient[v1.PreviewWorkloadRuleRequest, v1.PreviewWorkloadRuleResponse](
 			httpClient,
 			baseURL+K8SRecommendationServicePreviewWorkloadRuleProcedure,
+			opts...,
+		),
+		getScalerMetricSeries: connect.NewClient[v1.GetScalerMetricSeriesRequest, v1.GetScalerMetricSeriesResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGetScalerMetricSeriesProcedure,
+			opts...,
+		),
+		getReplicaCountSeries: connect.NewClient[v1.GetReplicaCountSeriesRequest, v1.GetReplicaCountSeriesResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGetReplicaCountSeriesProcedure,
 			opts...,
 		),
 		getWorkloadRulesByPolicy: connect.NewClient[v1.GetWorkloadRulesByPolicyRequest, v1.GetWorkloadRulesByPolicyResponse](
@@ -1573,11 +1841,6 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 			baseURL+K8SRecommendationServiceGetWorkloadContainerNamesProcedure,
 			opts...,
 		),
-		batchAutoOptimizeWorkloads: connect.NewClient[v1.BatchAutoOptimizeWorkloadsRequest, v1.BatchAutoOptimizeWorkloadsResponse](
-			httpClient,
-			baseURL+K8SRecommendationServiceBatchAutoOptimizeWorkloadsProcedure,
-			opts...,
-		),
 		batchUpsertManualWorkloadRules: connect.NewClient[v1.BatchUpsertManualWorkloadRulesRequest, v1.BatchUpsertManualWorkloadRulesResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceBatchUpsertManualWorkloadRulesProcedure,
@@ -1591,6 +1854,11 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 		applyOneTimeOptimization: connect.NewClient[v1.ApplyOneTimeOptimizationRequest, v1.ApplyOneTimeOptimizationResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceApplyOneTimeOptimizationProcedure,
+			opts...,
+		),
+		forceWorkloadRuleRecommendation: connect.NewClient[v1.ForceWorkloadRuleRecommendationRequest, v1.ForceWorkloadRuleRecommendationResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceForceWorkloadRuleRecommendationProcedure,
 			opts...,
 		),
 		deleteRuleAndApplyRecommendation: connect.NewClient[v1.DeleteRuleAndApplyRecommendationRequest, v1.DeleteRuleAndApplyRecommendationResponse](
@@ -1733,6 +2001,26 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 			baseURL+K8SRecommendationServicePreviewForensicSnapshotRecommendationConfigProcedure,
 			opts...,
 		),
+		generateWorkloadPolicyIaC: connect.NewClient[v1.GenerateWorkloadPolicyIaCRequest, v1.GenerateResourceIaCResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGenerateWorkloadPolicyIaCProcedure,
+			opts...,
+		),
+		generateNodePolicyIaC: connect.NewClient[v1.GenerateNodePolicyIaCRequest, v1.GenerateResourceIaCResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGenerateNodePolicyIaCProcedure,
+			opts...,
+		),
+		generateWorkloadRuleIaC: connect.NewClient[v1.GenerateWorkloadRuleIaCRequest, v1.GenerateResourceIaCResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGenerateWorkloadRuleIaCProcedure,
+			opts...,
+		),
+		generateClusterIaC: connect.NewClient[v1.GenerateClusterIaCRequest, v1.GenerateResourceIaCResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGenerateClusterIaCProcedure,
+			opts...,
+		),
 	}
 }
 
@@ -1754,6 +2042,7 @@ type k8SRecommendationServiceClient struct {
 	createWorkloadRecommendationPolicy             *connect.Client[v1.CreateWorkloadRecommendationPolicyRequest, v1.CreateWorkloadRecommendationPolicyResponse]
 	getWorkloadRecommendationPolicy                *connect.Client[v1.GetWorkloadRecommendationPolicyRequest, v1.GetWorkloadRecommendationPolicyResponse]
 	getPolicyRecommendedDefaults                   *connect.Client[v1.GetPolicyRecommendedDefaultsRequest, v1.GetPolicyRecommendedDefaultsResponse]
+	getDefaultOptimizationConfig                   *connect.Client[v1.GetDefaultOptimizationConfigRequest, v1.GetDefaultOptimizationConfigResponse]
 	listWorkloadRecommendationPolicies             *connect.Client[v1.ListWorkloadRecommendationPoliciesRequest, v1.ListWorkloadRecommendationPoliciesResponse]
 	updateWorkloadRecommendationPolicy             *connect.Client[v1.UpdateWorkloadRecommendationPolicyRequest, v1.UpdateWorkloadRecommendationPolicyResponse]
 	deleteWorkloadRecommendationPolicy             *connect.Client[v1.DeleteWorkloadRecommendationPolicyRequest, v1.DeleteWorkloadRecommendationPolicyResponse]
@@ -1763,6 +2052,7 @@ type k8SRecommendationServiceClient struct {
 	getWorkloadPolicyTarget                        *connect.Client[v1.GetWorkloadPolicyTargetRequest, v1.GetWorkloadPolicyTargetResponse]
 	listWorkloadPolicyTargets                      *connect.Client[v1.ListWorkloadPolicyTargetsRequest, v1.ListWorkloadPolicyTargetsResponse]
 	updateWorkloadPolicyTarget                     *connect.Client[v1.UpdateWorkloadPolicyTargetRequest, v1.UpdateWorkloadPolicyTargetResponse]
+	moveWorkloadPolicyTarget                       *connect.Client[v1.MoveWorkloadPolicyTargetRequest, v1.MoveWorkloadPolicyTargetResponse]
 	deleteWorkloadPolicyTarget                     *connect.Client[v1.DeleteWorkloadPolicyTargetRequest, v1.DeleteWorkloadPolicyTargetResponse]
 	toggleWorkloadPolicyTargets                    *connect.Client[v1.ToggleWorkloadPolicyTargetsRequest, v1.ToggleWorkloadPolicyTargetsResponse]
 	previewWorkloadPolicyTargetMatches             *connect.Client[v1.PreviewWorkloadPolicyTargetMatchesRequest, v1.PreviewWorkloadPolicyTargetMatchesResponse]
@@ -1792,10 +2082,19 @@ type k8SRecommendationServiceClient struct {
 	listNodePolicies                               *connect.Client[v1.ListNodePoliciesRequest, v1.ListNodePoliciesResponse]
 	updateNodePolicy                               *connect.Client[v1.UpdateNodePolicyRequest, v1.UpdateNodePolicyResponse]
 	deleteNodePolicy                               *connect.Client[v1.DeleteNodePolicyRequest, v1.DeleteNodePolicyResponse]
+	upsertNodePolicyOverrides                      *connect.Client[v1.UpsertNodePolicyOverridesRequest, v1.UpsertNodePolicyOverridesResponse]
+	deleteNodePolicyOverride                       *connect.Client[v1.DeleteNodePolicyOverrideRequest, v1.DeleteNodePolicyOverrideResponse]
 	suggestedNodePolicy                            *connect.Client[v1.SuggestedNodePolicyRequest, v1.SuggestedNodePolicyResponse]
 	suggestedKarpenterConfig                       *connect.Client[v1.SuggestedKarpenterConfigRequest, v1.SuggestedKarpenterConfigResponse]
 	suggestNodePolicyImprovements                  *connect.Client[v1.SuggestNodePolicyImprovementsRequest, v1.SuggestNodePolicyImprovementsResponse]
+	getNodeGroupSimulationContext                  *connect.Client[v1.GetNodeGroupSimulationContextRequest, v1.GetNodeGroupSimulationContextResponse]
+	simulateNodeGroup                              *connect.Client[v1.SimulateNodeGroupRequest, v1.SimulateNodeGroupResponse]
+	getNodeSimulationContext                       *connect.Client[v1.GetNodeSimulationContextRequest, v1.GetNodeSimulationContextResponse]
+	simulateNodes                                  *connect.Client[v1.SimulateNodesRequest, v1.SimulateNodesResponse]
+	planSimulationPolicyEdits                      *connect.Client[v1.PlanSimulationPolicyEditsRequest, v1.PlanSimulationPolicyEditsResponse]
 	listClusterNodePolicySuggestions               *connect.Client[v1.ListClusterNodePolicySuggestionsRequest, v1.ListClusterNodePolicySuggestionsResponse]
+	listNodePolicyConsolidations                   *connect.Client[v1.ListNodePolicyConsolidationsRequest, v1.ListNodePolicyConsolidationsResponse]
+	previewNodePolicyConsolidation                 *connect.Client[v1.PreviewNodePolicyConsolidationRequest, v1.PreviewNodePolicyConsolidationResponse]
 	generateNodePoliciesFromKarpenter              *connect.Client[v1.GenerateNodePoliciesFromKarpenterRequest, v1.GenerateNodePoliciesFromKarpenterResponse]
 	generateNodePoliciesFromNodeGroups             *connect.Client[v1.GenerateNodePoliciesFromNodeGroupsRequest, v1.GenerateNodePoliciesFromNodeGroupsResponse]
 	getNodeGroupsCheckpointStatus                  *connect.Client[v1.GetNodeGroupsCheckpointStatusRequest, v1.GetNodeGroupsCheckpointStatusResponse]
@@ -1804,6 +2103,7 @@ type k8SRecommendationServiceClient struct {
 	getCheckpointApplyStatus                       *connect.Client[v1.GetCheckpointApplyStatusRequest, v1.GetCheckpointApplyStatusResponse]
 	getClusterCheckpointLabelCoverage              *connect.Client[v1.GetClusterCheckpointLabelCoverageRequest, v1.GetClusterCheckpointLabelCoverageResponse]
 	listNodeGroupCheckpointLabelState              *connect.Client[v1.ListNodeGroupCheckpointLabelStateRequest, v1.ListNodeGroupCheckpointLabelStateResponse]
+	getLiveMigrationReadiness                      *connect.Client[v1.GetLiveMigrationReadinessRequest, v1.GetLiveMigrationReadinessResponse]
 	getNodeAnnotationReadiness                     *connect.Client[v1.GetNodeAnnotationReadinessRequest, v1.GetNodeAnnotationReadinessResponse]
 	detectClusterAutoscaler                        *connect.Client[v1.DetectClusterAutoscalerRequest, v1.DetectClusterAutoscalerResponse]
 	getMigrationState                              *connect.Client[v1.GetMigrationStateRequest, v1.GetMigrationStateResponse]
@@ -1814,6 +2114,12 @@ type k8SRecommendationServiceClient struct {
 	acknowledgeKarpenterOwnershipConflict          *connect.Client[v1.AcknowledgeKarpenterOwnershipConflictRequest, v1.AcknowledgeKarpenterOwnershipConflictResponse]
 	getKarpenterSourceResources                    *connect.Client[v1.GetKarpenterSourceResourcesRequest, v1.GetKarpenterSourceResourcesResponse]
 	getKarpenterAdoptionStatus                     *connect.Client[v1.GetKarpenterAdoptionStatusRequest, v1.GetKarpenterAdoptionStatusResponse]
+	previewKarpenterAdoptionDrift                  *connect.Client[v1.PreviewKarpenterAdoptionDriftRequest, v1.PreviewKarpenterAdoptionDriftResponse]
+	startKarpenterNodeValidation                   *connect.Client[v1.StartKarpenterNodeValidationRequest, v1.StartKarpenterNodeValidationResponse]
+	getKarpenterNodeValidationStatus               *connect.Client[v1.GetKarpenterNodeValidationStatusRequest, v1.GetKarpenterNodeValidationStatusResponse]
+	finishKarpenterNodeValidation                  *connect.Client[v1.FinishKarpenterNodeValidationRequest, v1.FinishKarpenterNodeValidationResponse]
+	adoptKarpenterOwnershipConflicts               *connect.Client[v1.AdoptKarpenterOwnershipConflictsRequest, v1.AdoptKarpenterOwnershipConflictsResponse]
+	releaseKarpenterOwnershipConflicts             *connect.Client[v1.ReleaseKarpenterOwnershipConflictsRequest, v1.ReleaseKarpenterOwnershipConflictsResponse]
 	reportNodePoolValidation                       *connect.Client[v1.ReportNodePoolValidationRequest, v1.ReportNodePoolValidationResponse]
 	getNodePoolValidations                         *connect.Client[v1.GetNodePoolValidationsRequest, v1.GetNodePoolValidationsResponse]
 	createNodePolicyTargets                        *connect.Client[v1.CreateNodePolicyTargetsRequest, v1.CreateNodePolicyTargetsResponse]
@@ -1857,6 +2163,7 @@ type k8SRecommendationServiceClient struct {
 	toggleWorkloadOptimizationPolicyDisabled       *connect.Client[v1.ToggleWorkloadOptimizationPolicyDisabledRequest, v1.ToggleWorkloadOptimizationPolicyDisabledResponse]
 	deleteWorkloadOptimizationPolicy               *connect.Client[v1.DeleteWorkloadOptimizationPolicyRequest, v1.DeleteWorkloadOptimizationPolicyResponse]
 	previewWorkloadOptimizationPolicyMatches       *connect.Client[v1.PreviewWorkloadOptimizationPolicyMatchesRequest, v1.PreviewWorkloadOptimizationPolicyMatchesResponse]
+	searchOptimizationCandidates                   *connect.Client[v1.SearchOptimizationCandidatesRequest, v1.SearchOptimizationCandidatesResponse]
 	createSchedulerPolicy                          *connect.Client[v1.CreateSchedulerPolicyRequest, v1.CreateSchedulerPolicyResponse]
 	listSchedulerPolicies                          *connect.Client[v1.ListSchedulerPoliciesRequest, v1.ListSchedulerPoliciesResponse]
 	updateSchedulerPolicy                          *connect.Client[v1.UpdateSchedulerPolicyRequest, v1.UpdateSchedulerPolicyResponse]
@@ -1867,6 +2174,8 @@ type k8SRecommendationServiceClient struct {
 	upsertManualWorkloadRule                       *connect.Client[v1.UpsertManualWorkloadRuleRequest, v1.UpsertManualWorkloadRuleResponse]
 	toggleWorkloadRuleDisabled                     *connect.Client[v1.ToggleWorkloadRuleDisabledRequest, v1.ToggleWorkloadRuleDisabledResponse]
 	previewWorkloadRule                            *connect.Client[v1.PreviewWorkloadRuleRequest, v1.PreviewWorkloadRuleResponse]
+	getScalerMetricSeries                          *connect.Client[v1.GetScalerMetricSeriesRequest, v1.GetScalerMetricSeriesResponse]
+	getReplicaCountSeries                          *connect.Client[v1.GetReplicaCountSeriesRequest, v1.GetReplicaCountSeriesResponse]
 	getWorkloadRulesByPolicy                       *connect.Client[v1.GetWorkloadRulesByPolicyRequest, v1.GetWorkloadRulesByPolicyResponse]
 	listWorkloadRules                              *connect.Client[v1.ListWorkloadRulesRequest, v1.ListWorkloadRulesResponse]
 	getWorkloadRuleByID                            *connect.Client[v1.GetWorkloadRuleByIDRequest, v1.GetWorkloadRuleByIDResponse]
@@ -1877,10 +2186,10 @@ type k8SRecommendationServiceClient struct {
 	bulkDeleteWorkloadRules                        *connect.Client[v1.BulkDeleteWorkloadRulesRequest, v1.BulkDeleteWorkloadRulesResponse]
 	bulkToggleWorkloadRulesDisabled                *connect.Client[v1.BulkToggleWorkloadRulesDisabledRequest, v1.BulkToggleWorkloadRulesDisabledResponse]
 	getWorkloadContainerNames                      *connect.Client[v1.GetWorkloadContainerNamesRequest, v1.GetWorkloadContainerNamesResponse]
-	batchAutoOptimizeWorkloads                     *connect.Client[v1.BatchAutoOptimizeWorkloadsRequest, v1.BatchAutoOptimizeWorkloadsResponse]
 	batchUpsertManualWorkloadRules                 *connect.Client[v1.BatchUpsertManualWorkloadRulesRequest, v1.BatchUpsertManualWorkloadRulesResponse]
 	batchPreviewWorkloadRules                      *connect.Client[v1.BatchPreviewWorkloadRulesRequest, v1.BatchPreviewWorkloadRulesResponse]
 	applyOneTimeOptimization                       *connect.Client[v1.ApplyOneTimeOptimizationRequest, v1.ApplyOneTimeOptimizationResponse]
+	forceWorkloadRuleRecommendation                *connect.Client[v1.ForceWorkloadRuleRecommendationRequest, v1.ForceWorkloadRuleRecommendationResponse]
 	deleteRuleAndApplyRecommendation               *connect.Client[v1.DeleteRuleAndApplyRecommendationRequest, v1.DeleteRuleAndApplyRecommendationResponse]
 	getNodeRecommendationStatus                    *connect.Client[v1.GetNodeRecommendationStatusRequest, v1.GetNodeRecommendationStatusResponse]
 	createSnapshotPolicies                         *connect.Client[v1.CreateSnapshotPoliciesRequest, v1.CreateSnapshotPoliciesResponse]
@@ -1909,6 +2218,10 @@ type k8SRecommendationServiceClient struct {
 	getForensicSnapshotRecommendationStatus        *connect.Client[v1.GetForensicSnapshotRecommendationStatusRequest, v1.GetForensicSnapshotRecommendationStatusResponse]
 	previewSnapshotRecommendationConfig            *connect.Client[v1.PreviewSnapshotRecommendationConfigRequest, v1.PreviewSnapshotRecommendationConfigResponse]
 	previewForensicSnapshotRecommendationConfig    *connect.Client[v1.PreviewForensicSnapshotRecommendationConfigRequest, v1.PreviewForensicSnapshotRecommendationConfigResponse]
+	generateWorkloadPolicyIaC                      *connect.Client[v1.GenerateWorkloadPolicyIaCRequest, v1.GenerateResourceIaCResponse]
+	generateNodePolicyIaC                          *connect.Client[v1.GenerateNodePolicyIaCRequest, v1.GenerateResourceIaCResponse]
+	generateWorkloadRuleIaC                        *connect.Client[v1.GenerateWorkloadRuleIaCRequest, v1.GenerateResourceIaCResponse]
+	generateClusterIaC                             *connect.Client[v1.GenerateClusterIaCRequest, v1.GenerateResourceIaCResponse]
 }
 
 // GetNodeGroupStats calls api.v1.K8sRecommendationService.GetNodeGroupStats.
@@ -2018,6 +2331,11 @@ func (c *k8SRecommendationServiceClient) GetPolicyRecommendedDefaults(ctx contex
 	return c.getPolicyRecommendedDefaults.CallUnary(ctx, req)
 }
 
+// GetDefaultOptimizationConfig calls api.v1.K8sRecommendationService.GetDefaultOptimizationConfig.
+func (c *k8SRecommendationServiceClient) GetDefaultOptimizationConfig(ctx context.Context, req *connect.Request[v1.GetDefaultOptimizationConfigRequest]) (*connect.Response[v1.GetDefaultOptimizationConfigResponse], error) {
+	return c.getDefaultOptimizationConfig.CallUnary(ctx, req)
+}
+
 // ListWorkloadRecommendationPolicies calls
 // api.v1.K8sRecommendationService.ListWorkloadRecommendationPolicies.
 func (c *k8SRecommendationServiceClient) ListWorkloadRecommendationPolicies(ctx context.Context, req *connect.Request[v1.ListWorkloadRecommendationPoliciesRequest]) (*connect.Response[v1.ListWorkloadRecommendationPoliciesResponse], error) {
@@ -2066,6 +2384,11 @@ func (c *k8SRecommendationServiceClient) ListWorkloadPolicyTargets(ctx context.C
 // UpdateWorkloadPolicyTarget calls api.v1.K8sRecommendationService.UpdateWorkloadPolicyTarget.
 func (c *k8SRecommendationServiceClient) UpdateWorkloadPolicyTarget(ctx context.Context, req *connect.Request[v1.UpdateWorkloadPolicyTargetRequest]) (*connect.Response[v1.UpdateWorkloadPolicyTargetResponse], error) {
 	return c.updateWorkloadPolicyTarget.CallUnary(ctx, req)
+}
+
+// MoveWorkloadPolicyTarget calls api.v1.K8sRecommendationService.MoveWorkloadPolicyTarget.
+func (c *k8SRecommendationServiceClient) MoveWorkloadPolicyTarget(ctx context.Context, req *connect.Request[v1.MoveWorkloadPolicyTargetRequest]) (*connect.Response[v1.MoveWorkloadPolicyTargetResponse], error) {
+	return c.moveWorkloadPolicyTarget.CallUnary(ctx, req)
 }
 
 // DeleteWorkloadPolicyTarget calls api.v1.K8sRecommendationService.DeleteWorkloadPolicyTarget.
@@ -2244,6 +2567,16 @@ func (c *k8SRecommendationServiceClient) DeleteNodePolicy(ctx context.Context, r
 	return c.deleteNodePolicy.CallUnary(ctx, req)
 }
 
+// UpsertNodePolicyOverrides calls api.v1.K8sRecommendationService.UpsertNodePolicyOverrides.
+func (c *k8SRecommendationServiceClient) UpsertNodePolicyOverrides(ctx context.Context, req *connect.Request[v1.UpsertNodePolicyOverridesRequest]) (*connect.Response[v1.UpsertNodePolicyOverridesResponse], error) {
+	return c.upsertNodePolicyOverrides.CallUnary(ctx, req)
+}
+
+// DeleteNodePolicyOverride calls api.v1.K8sRecommendationService.DeleteNodePolicyOverride.
+func (c *k8SRecommendationServiceClient) DeleteNodePolicyOverride(ctx context.Context, req *connect.Request[v1.DeleteNodePolicyOverrideRequest]) (*connect.Response[v1.DeleteNodePolicyOverrideResponse], error) {
+	return c.deleteNodePolicyOverride.CallUnary(ctx, req)
+}
+
 // SuggestedNodePolicy calls api.v1.K8sRecommendationService.SuggestedNodePolicy.
 func (c *k8SRecommendationServiceClient) SuggestedNodePolicy(ctx context.Context, req *connect.Request[v1.SuggestedNodePolicyRequest]) (*connect.Response[v1.SuggestedNodePolicyResponse], error) {
 	return c.suggestedNodePolicy.CallUnary(ctx, req)
@@ -2260,10 +2593,47 @@ func (c *k8SRecommendationServiceClient) SuggestNodePolicyImprovements(ctx conte
 	return c.suggestNodePolicyImprovements.CallUnary(ctx, req)
 }
 
+// GetNodeGroupSimulationContext calls
+// api.v1.K8sRecommendationService.GetNodeGroupSimulationContext.
+func (c *k8SRecommendationServiceClient) GetNodeGroupSimulationContext(ctx context.Context, req *connect.Request[v1.GetNodeGroupSimulationContextRequest]) (*connect.Response[v1.GetNodeGroupSimulationContextResponse], error) {
+	return c.getNodeGroupSimulationContext.CallUnary(ctx, req)
+}
+
+// SimulateNodeGroup calls api.v1.K8sRecommendationService.SimulateNodeGroup.
+func (c *k8SRecommendationServiceClient) SimulateNodeGroup(ctx context.Context, req *connect.Request[v1.SimulateNodeGroupRequest]) (*connect.Response[v1.SimulateNodeGroupResponse], error) {
+	return c.simulateNodeGroup.CallUnary(ctx, req)
+}
+
+// GetNodeSimulationContext calls api.v1.K8sRecommendationService.GetNodeSimulationContext.
+func (c *k8SRecommendationServiceClient) GetNodeSimulationContext(ctx context.Context, req *connect.Request[v1.GetNodeSimulationContextRequest]) (*connect.Response[v1.GetNodeSimulationContextResponse], error) {
+	return c.getNodeSimulationContext.CallUnary(ctx, req)
+}
+
+// SimulateNodes calls api.v1.K8sRecommendationService.SimulateNodes.
+func (c *k8SRecommendationServiceClient) SimulateNodes(ctx context.Context, req *connect.Request[v1.SimulateNodesRequest]) (*connect.Response[v1.SimulateNodesResponse], error) {
+	return c.simulateNodes.CallUnary(ctx, req)
+}
+
+// PlanSimulationPolicyEdits calls api.v1.K8sRecommendationService.PlanSimulationPolicyEdits.
+func (c *k8SRecommendationServiceClient) PlanSimulationPolicyEdits(ctx context.Context, req *connect.Request[v1.PlanSimulationPolicyEditsRequest]) (*connect.Response[v1.PlanSimulationPolicyEditsResponse], error) {
+	return c.planSimulationPolicyEdits.CallUnary(ctx, req)
+}
+
 // ListClusterNodePolicySuggestions calls
 // api.v1.K8sRecommendationService.ListClusterNodePolicySuggestions.
 func (c *k8SRecommendationServiceClient) ListClusterNodePolicySuggestions(ctx context.Context, req *connect.Request[v1.ListClusterNodePolicySuggestionsRequest]) (*connect.Response[v1.ListClusterNodePolicySuggestionsResponse], error) {
 	return c.listClusterNodePolicySuggestions.CallUnary(ctx, req)
+}
+
+// ListNodePolicyConsolidations calls api.v1.K8sRecommendationService.ListNodePolicyConsolidations.
+func (c *k8SRecommendationServiceClient) ListNodePolicyConsolidations(ctx context.Context, req *connect.Request[v1.ListNodePolicyConsolidationsRequest]) (*connect.Response[v1.ListNodePolicyConsolidationsResponse], error) {
+	return c.listNodePolicyConsolidations.CallUnary(ctx, req)
+}
+
+// PreviewNodePolicyConsolidation calls
+// api.v1.K8sRecommendationService.PreviewNodePolicyConsolidation.
+func (c *k8SRecommendationServiceClient) PreviewNodePolicyConsolidation(ctx context.Context, req *connect.Request[v1.PreviewNodePolicyConsolidationRequest]) (*connect.Response[v1.PreviewNodePolicyConsolidationResponse], error) {
+	return c.previewNodePolicyConsolidation.CallUnary(ctx, req)
 }
 
 // GenerateNodePoliciesFromKarpenter calls
@@ -2309,6 +2679,11 @@ func (c *k8SRecommendationServiceClient) GetClusterCheckpointLabelCoverage(ctx c
 // api.v1.K8sRecommendationService.ListNodeGroupCheckpointLabelState.
 func (c *k8SRecommendationServiceClient) ListNodeGroupCheckpointLabelState(ctx context.Context, req *connect.Request[v1.ListNodeGroupCheckpointLabelStateRequest]) (*connect.Response[v1.ListNodeGroupCheckpointLabelStateResponse], error) {
 	return c.listNodeGroupCheckpointLabelState.CallUnary(ctx, req)
+}
+
+// GetLiveMigrationReadiness calls api.v1.K8sRecommendationService.GetLiveMigrationReadiness.
+func (c *k8SRecommendationServiceClient) GetLiveMigrationReadiness(ctx context.Context, req *connect.Request[v1.GetLiveMigrationReadinessRequest]) (*connect.Response[v1.GetLiveMigrationReadinessResponse], error) {
+	return c.getLiveMigrationReadiness.CallUnary(ctx, req)
 }
 
 // GetNodeAnnotationReadiness calls api.v1.K8sRecommendationService.GetNodeAnnotationReadiness.
@@ -2362,6 +2737,41 @@ func (c *k8SRecommendationServiceClient) GetKarpenterSourceResources(ctx context
 // GetKarpenterAdoptionStatus calls api.v1.K8sRecommendationService.GetKarpenterAdoptionStatus.
 func (c *k8SRecommendationServiceClient) GetKarpenterAdoptionStatus(ctx context.Context, req *connect.Request[v1.GetKarpenterAdoptionStatusRequest]) (*connect.Response[v1.GetKarpenterAdoptionStatusResponse], error) {
 	return c.getKarpenterAdoptionStatus.CallUnary(ctx, req)
+}
+
+// PreviewKarpenterAdoptionDrift calls
+// api.v1.K8sRecommendationService.PreviewKarpenterAdoptionDrift.
+func (c *k8SRecommendationServiceClient) PreviewKarpenterAdoptionDrift(ctx context.Context, req *connect.Request[v1.PreviewKarpenterAdoptionDriftRequest]) (*connect.Response[v1.PreviewKarpenterAdoptionDriftResponse], error) {
+	return c.previewKarpenterAdoptionDrift.CallUnary(ctx, req)
+}
+
+// StartKarpenterNodeValidation calls api.v1.K8sRecommendationService.StartKarpenterNodeValidation.
+func (c *k8SRecommendationServiceClient) StartKarpenterNodeValidation(ctx context.Context, req *connect.Request[v1.StartKarpenterNodeValidationRequest]) (*connect.Response[v1.StartKarpenterNodeValidationResponse], error) {
+	return c.startKarpenterNodeValidation.CallUnary(ctx, req)
+}
+
+// GetKarpenterNodeValidationStatus calls
+// api.v1.K8sRecommendationService.GetKarpenterNodeValidationStatus.
+func (c *k8SRecommendationServiceClient) GetKarpenterNodeValidationStatus(ctx context.Context, req *connect.Request[v1.GetKarpenterNodeValidationStatusRequest]) (*connect.Response[v1.GetKarpenterNodeValidationStatusResponse], error) {
+	return c.getKarpenterNodeValidationStatus.CallUnary(ctx, req)
+}
+
+// FinishKarpenterNodeValidation calls
+// api.v1.K8sRecommendationService.FinishKarpenterNodeValidation.
+func (c *k8SRecommendationServiceClient) FinishKarpenterNodeValidation(ctx context.Context, req *connect.Request[v1.FinishKarpenterNodeValidationRequest]) (*connect.Response[v1.FinishKarpenterNodeValidationResponse], error) {
+	return c.finishKarpenterNodeValidation.CallUnary(ctx, req)
+}
+
+// AdoptKarpenterOwnershipConflicts calls
+// api.v1.K8sRecommendationService.AdoptKarpenterOwnershipConflicts.
+func (c *k8SRecommendationServiceClient) AdoptKarpenterOwnershipConflicts(ctx context.Context, req *connect.Request[v1.AdoptKarpenterOwnershipConflictsRequest]) (*connect.Response[v1.AdoptKarpenterOwnershipConflictsResponse], error) {
+	return c.adoptKarpenterOwnershipConflicts.CallUnary(ctx, req)
+}
+
+// ReleaseKarpenterOwnershipConflicts calls
+// api.v1.K8sRecommendationService.ReleaseKarpenterOwnershipConflicts.
+func (c *k8SRecommendationServiceClient) ReleaseKarpenterOwnershipConflicts(ctx context.Context, req *connect.Request[v1.ReleaseKarpenterOwnershipConflictsRequest]) (*connect.Response[v1.ReleaseKarpenterOwnershipConflictsResponse], error) {
+	return c.releaseKarpenterOwnershipConflicts.CallUnary(ctx, req)
 }
 
 // ReportNodePoolValidation calls api.v1.K8sRecommendationService.ReportNodePoolValidation.
@@ -2600,6 +3010,11 @@ func (c *k8SRecommendationServiceClient) PreviewWorkloadOptimizationPolicyMatche
 	return c.previewWorkloadOptimizationPolicyMatches.CallUnary(ctx, req)
 }
 
+// SearchOptimizationCandidates calls api.v1.K8sRecommendationService.SearchOptimizationCandidates.
+func (c *k8SRecommendationServiceClient) SearchOptimizationCandidates(ctx context.Context, req *connect.Request[v1.SearchOptimizationCandidatesRequest]) (*connect.Response[v1.SearchOptimizationCandidatesResponse], error) {
+	return c.searchOptimizationCandidates.CallUnary(ctx, req)
+}
+
 // CreateSchedulerPolicy calls api.v1.K8sRecommendationService.CreateSchedulerPolicy.
 func (c *k8SRecommendationServiceClient) CreateSchedulerPolicy(ctx context.Context, req *connect.Request[v1.CreateSchedulerPolicyRequest]) (*connect.Response[v1.CreateSchedulerPolicyResponse], error) {
 	return c.createSchedulerPolicy.CallUnary(ctx, req)
@@ -2653,6 +3068,16 @@ func (c *k8SRecommendationServiceClient) PreviewWorkloadRule(ctx context.Context
 	return c.previewWorkloadRule.CallUnary(ctx, req)
 }
 
+// GetScalerMetricSeries calls api.v1.K8sRecommendationService.GetScalerMetricSeries.
+func (c *k8SRecommendationServiceClient) GetScalerMetricSeries(ctx context.Context, req *connect.Request[v1.GetScalerMetricSeriesRequest]) (*connect.Response[v1.GetScalerMetricSeriesResponse], error) {
+	return c.getScalerMetricSeries.CallUnary(ctx, req)
+}
+
+// GetReplicaCountSeries calls api.v1.K8sRecommendationService.GetReplicaCountSeries.
+func (c *k8SRecommendationServiceClient) GetReplicaCountSeries(ctx context.Context, req *connect.Request[v1.GetReplicaCountSeriesRequest]) (*connect.Response[v1.GetReplicaCountSeriesResponse], error) {
+	return c.getReplicaCountSeries.CallUnary(ctx, req)
+}
+
 // GetWorkloadRulesByPolicy calls api.v1.K8sRecommendationService.GetWorkloadRulesByPolicy.
 func (c *k8SRecommendationServiceClient) GetWorkloadRulesByPolicy(ctx context.Context, req *connect.Request[v1.GetWorkloadRulesByPolicyRequest]) (*connect.Response[v1.GetWorkloadRulesByPolicyResponse], error) {
 	return c.getWorkloadRulesByPolicy.CallUnary(ctx, req)
@@ -2704,11 +3129,6 @@ func (c *k8SRecommendationServiceClient) GetWorkloadContainerNames(ctx context.C
 	return c.getWorkloadContainerNames.CallUnary(ctx, req)
 }
 
-// BatchAutoOptimizeWorkloads calls api.v1.K8sRecommendationService.BatchAutoOptimizeWorkloads.
-func (c *k8SRecommendationServiceClient) BatchAutoOptimizeWorkloads(ctx context.Context, req *connect.Request[v1.BatchAutoOptimizeWorkloadsRequest]) (*connect.Response[v1.BatchAutoOptimizeWorkloadsResponse], error) {
-	return c.batchAutoOptimizeWorkloads.CallUnary(ctx, req)
-}
-
 // BatchUpsertManualWorkloadRules calls
 // api.v1.K8sRecommendationService.BatchUpsertManualWorkloadRules.
 func (c *k8SRecommendationServiceClient) BatchUpsertManualWorkloadRules(ctx context.Context, req *connect.Request[v1.BatchUpsertManualWorkloadRulesRequest]) (*connect.Response[v1.BatchUpsertManualWorkloadRulesResponse], error) {
@@ -2723,6 +3143,12 @@ func (c *k8SRecommendationServiceClient) BatchPreviewWorkloadRules(ctx context.C
 // ApplyOneTimeOptimization calls api.v1.K8sRecommendationService.ApplyOneTimeOptimization.
 func (c *k8SRecommendationServiceClient) ApplyOneTimeOptimization(ctx context.Context, req *connect.Request[v1.ApplyOneTimeOptimizationRequest]) (*connect.Response[v1.ApplyOneTimeOptimizationResponse], error) {
 	return c.applyOneTimeOptimization.CallUnary(ctx, req)
+}
+
+// ForceWorkloadRuleRecommendation calls
+// api.v1.K8sRecommendationService.ForceWorkloadRuleRecommendation.
+func (c *k8SRecommendationServiceClient) ForceWorkloadRuleRecommendation(ctx context.Context, req *connect.Request[v1.ForceWorkloadRuleRecommendationRequest]) (*connect.Response[v1.ForceWorkloadRuleRecommendationResponse], error) {
+	return c.forceWorkloadRuleRecommendation.CallUnary(ctx, req)
 }
 
 // DeleteRuleAndApplyRecommendation calls
@@ -2880,6 +3306,26 @@ func (c *k8SRecommendationServiceClient) PreviewForensicSnapshotRecommendationCo
 	return c.previewForensicSnapshotRecommendationConfig.CallUnary(ctx, req)
 }
 
+// GenerateWorkloadPolicyIaC calls api.v1.K8sRecommendationService.GenerateWorkloadPolicyIaC.
+func (c *k8SRecommendationServiceClient) GenerateWorkloadPolicyIaC(ctx context.Context, req *connect.Request[v1.GenerateWorkloadPolicyIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error) {
+	return c.generateWorkloadPolicyIaC.CallUnary(ctx, req)
+}
+
+// GenerateNodePolicyIaC calls api.v1.K8sRecommendationService.GenerateNodePolicyIaC.
+func (c *k8SRecommendationServiceClient) GenerateNodePolicyIaC(ctx context.Context, req *connect.Request[v1.GenerateNodePolicyIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error) {
+	return c.generateNodePolicyIaC.CallUnary(ctx, req)
+}
+
+// GenerateWorkloadRuleIaC calls api.v1.K8sRecommendationService.GenerateWorkloadRuleIaC.
+func (c *k8SRecommendationServiceClient) GenerateWorkloadRuleIaC(ctx context.Context, req *connect.Request[v1.GenerateWorkloadRuleIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error) {
+	return c.generateWorkloadRuleIaC.CallUnary(ctx, req)
+}
+
+// GenerateClusterIaC calls api.v1.K8sRecommendationService.GenerateClusterIaC.
+func (c *k8SRecommendationServiceClient) GenerateClusterIaC(ctx context.Context, req *connect.Request[v1.GenerateClusterIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error) {
+	return c.generateClusterIaC.CallUnary(ctx, req)
+}
+
 // K8SRecommendationServiceHandler is an implementation of the api.v1.K8sRecommendationService
 // service.
 type K8SRecommendationServiceHandler interface {
@@ -2911,6 +3357,11 @@ type K8SRecommendationServiceHandler interface {
 	CreateWorkloadRecommendationPolicy(context.Context, *connect.Request[v1.CreateWorkloadRecommendationPolicyRequest]) (*connect.Response[v1.CreateWorkloadRecommendationPolicyResponse], error)
 	GetWorkloadRecommendationPolicy(context.Context, *connect.Request[v1.GetWorkloadRecommendationPolicyRequest]) (*connect.Response[v1.GetWorkloadRecommendationPolicyResponse], error)
 	GetPolicyRecommendedDefaults(context.Context, *connect.Request[v1.GetPolicyRecommendedDefaultsRequest]) (*connect.Response[v1.GetPolicyRecommendedDefaultsResponse], error)
+	// GetDefaultOptimizationConfig returns the canonical MPA v2 default
+	// optimization configuration (the fresh auto / DevZero-recommended /
+	// default-policy values) so the frontend can source every default from one
+	// place instead of hardcoding them.
+	GetDefaultOptimizationConfig(context.Context, *connect.Request[v1.GetDefaultOptimizationConfigRequest]) (*connect.Response[v1.GetDefaultOptimizationConfigResponse], error)
 	ListWorkloadRecommendationPolicies(context.Context, *connect.Request[v1.ListWorkloadRecommendationPoliciesRequest]) (*connect.Response[v1.ListWorkloadRecommendationPoliciesResponse], error)
 	UpdateWorkloadRecommendationPolicy(context.Context, *connect.Request[v1.UpdateWorkloadRecommendationPolicyRequest]) (*connect.Response[v1.UpdateWorkloadRecommendationPolicyResponse], error)
 	DeleteWorkloadRecommendationPolicy(context.Context, *connect.Request[v1.DeleteWorkloadRecommendationPolicyRequest]) (*connect.Response[v1.DeleteWorkloadRecommendationPolicyResponse], error)
@@ -2922,6 +3373,7 @@ type K8SRecommendationServiceHandler interface {
 	GetWorkloadPolicyTarget(context.Context, *connect.Request[v1.GetWorkloadPolicyTargetRequest]) (*connect.Response[v1.GetWorkloadPolicyTargetResponse], error)
 	ListWorkloadPolicyTargets(context.Context, *connect.Request[v1.ListWorkloadPolicyTargetsRequest]) (*connect.Response[v1.ListWorkloadPolicyTargetsResponse], error)
 	UpdateWorkloadPolicyTarget(context.Context, *connect.Request[v1.UpdateWorkloadPolicyTargetRequest]) (*connect.Response[v1.UpdateWorkloadPolicyTargetResponse], error)
+	MoveWorkloadPolicyTarget(context.Context, *connect.Request[v1.MoveWorkloadPolicyTargetRequest]) (*connect.Response[v1.MoveWorkloadPolicyTargetResponse], error)
 	DeleteWorkloadPolicyTarget(context.Context, *connect.Request[v1.DeleteWorkloadPolicyTargetRequest]) (*connect.Response[v1.DeleteWorkloadPolicyTargetResponse], error)
 	ToggleWorkloadPolicyTargets(context.Context, *connect.Request[v1.ToggleWorkloadPolicyTargetsRequest]) (*connect.Response[v1.ToggleWorkloadPolicyTargetsResponse], error)
 	PreviewWorkloadPolicyTargetMatches(context.Context, *connect.Request[v1.PreviewWorkloadPolicyTargetMatchesRequest]) (*connect.Response[v1.PreviewWorkloadPolicyTargetMatchesResponse], error)
@@ -2979,6 +3431,11 @@ type K8SRecommendationServiceHandler interface {
 	ListNodePolicies(context.Context, *connect.Request[v1.ListNodePoliciesRequest]) (*connect.Response[v1.ListNodePoliciesResponse], error)
 	UpdateNodePolicy(context.Context, *connect.Request[v1.UpdateNodePolicyRequest]) (*connect.Response[v1.UpdateNodePolicyResponse], error)
 	DeleteNodePolicy(context.Context, *connect.Request[v1.DeleteNodePolicyRequest]) (*connect.Response[v1.DeleteNodePolicyResponse], error)
+	// UpsertNodePolicyOverrides replaces the whole scheduled-override set of one
+	// node policy. Entries without id are created, with id are updated, and
+	// live overrides missing from the request are deleted.
+	UpsertNodePolicyOverrides(context.Context, *connect.Request[v1.UpsertNodePolicyOverridesRequest]) (*connect.Response[v1.UpsertNodePolicyOverridesResponse], error)
+	DeleteNodePolicyOverride(context.Context, *connect.Request[v1.DeleteNodePolicyOverrideRequest]) (*connect.Response[v1.DeleteNodePolicyOverrideResponse], error)
 	SuggestedNodePolicy(context.Context, *connect.Request[v1.SuggestedNodePolicyRequest]) (*connect.Response[v1.SuggestedNodePolicyResponse], error)
 	SuggestedKarpenterConfig(context.Context, *connect.Request[v1.SuggestedKarpenterConfigRequest]) (*connect.Response[v1.SuggestedKarpenterConfigResponse], error)
 	// SuggestNodePolicyImprovements returns evidence-cited improvement suggestions for a
@@ -2987,6 +3444,27 @@ type K8SRecommendationServiceHandler interface {
 	// synchronously when the row is missing or stale (policy edited since, or the rule
 	// engine version changed). Inline drafts (`policy` set) always compute live.
 	SuggestNodePolicyImprovements(context.Context, *connect.Request[v1.SuggestNodePolicyImprovementsRequest]) (*connect.Response[v1.SuggestNodePolicyImprovementsResponse], error)
+	// Read-only what-if for one node group: baseline fleet, seed constraints
+	// derived from the group, and whether simulation is supported here.
+	GetNodeGroupSimulationContext(context.Context, *connect.Request[v1.GetNodeGroupSimulationContextRequest]) (*connect.Response[v1.GetNodeGroupSimulationContextResponse], error)
+	// Bin-packs the group's running pods onto the instance types the
+	// constraints admit and prices the result. Persists nothing.
+	SimulateNodeGroup(context.Context, *connect.Request[v1.SimulateNodeGroupRequest]) (*connect.Response[v1.SimulateNodeGroupResponse], error)
+	// GetNodeSimulationContext returns one row per live node in the cluster:
+	// what the Simulation tab shows and what its candidate pre-select reads.
+	// Read-only. Fails with FAILED_PRECONDITION when more than 5000 rows
+	// would be returned.
+	GetNodeSimulationContext(context.Context, *connect.Request[v1.GetNodeSimulationContextRequest]) (*connect.Response[v1.GetNodeSimulationContextResponse], error)
+	// SimulateNodes retires the selected nodes: their pods fill the remaining
+	// nodes of each pool first, the overflow is packed onto new nodes under
+	// the mode's constraints. Read-only; persists nothing.
+	SimulateNodes(context.Context, *connect.Request[v1.SimulateNodesRequest]) (*connect.Response[v1.SimulateNodesResponse], error)
+	// PlanSimulationPolicyEdits lists, per pool of a node simulation, the edits
+	// to the node policy behind the pool's NodePool that let it run the
+	// instance types the simulation planned, and the policy with them made.
+	// Read-only: saving goes through UpdateNodePolicy. Called again after a
+	// save, it reports whether the cluster's NodePool has the change yet.
+	PlanSimulationPolicyEdits(context.Context, *connect.Request[v1.PlanSimulationPolicyEditsRequest]) (*connect.Response[v1.PlanSimulationPolicyEditsResponse], error)
 	// ListClusterNodePolicySuggestions returns the latest suggestions for every node
 	// policy on a cluster — dakr-authored and cluster-managed mirrors alike — one entry
 	// per policy, so a cluster-wide triage view does not need one
@@ -3001,6 +3479,26 @@ type K8SRecommendationServiceHandler interface {
 	// still goes through SuggestNodePolicyImprovements for that one policy, which is
 	// where the compiled accept-all/per-field composition already lives.
 	ListClusterNodePolicySuggestions(context.Context, *connect.Request[v1.ListClusterNodePolicySuggestionsRequest]) (*connect.Response[v1.ListClusterNodePolicySuggestionsResponse], error)
+	// ListNodePolicyConsolidations returns consolidation findings — nodeclass
+	// duplicates, cross-cluster policy duplicates, and (from Phase B) NodePool
+	// merge groups. Precomputed only: it never computes live, so a cluster with
+	// fifty policies cannot block this call on a synchronous evidence load. A
+	// missing run, or one from an older engine, is reported via `stale` rather
+	// than blocking the response; it is filled on a cadence by a background job,
+	// not refreshed on demand by this call.
+	//
+	// With cluster_id set the response is that cluster's findings. With
+	// cluster_id empty it is the team-scoped findings, which is where
+	// cross-cluster duplicates live — they belong to no single cluster.
+	ListNodePolicyConsolidations(context.Context, *connect.Request[v1.ListNodePolicyConsolidationsRequest]) (*connect.Response[v1.ListNodePolicyConsolidationsResponse], error)
+	// PreviewNodePolicyConsolidation takes a set of node policies or NodePools the
+	// USER selected on one cluster and returns the consolidated policies it would
+	// produce, with every consequence stated. Writes nothing: acceptance is
+	// CreateNodePolicies for a proposal and DeleteNodePolicy for what it replaces.
+	//
+	// Reads scope to the selection's node groups rather than the cluster, which is
+	// what keeps this synchronous — see maxConsolidationSelection.
+	PreviewNodePolicyConsolidation(context.Context, *connect.Request[v1.PreviewNodePolicyConsolidationRequest]) (*connect.Response[v1.PreviewNodePolicyConsolidationResponse], error)
 	// GenerateNodePoliciesFromKarpenter generates NodePolicy objects from existing Karpenter resources
 	// (NodePools and EC2NodeClasses) for a given cluster.
 	GenerateNodePoliciesFromKarpenter(context.Context, *connect.Request[v1.GenerateNodePoliciesFromKarpenterRequest]) (*connect.Response[v1.GenerateNodePoliciesFromKarpenterResponse], error)
@@ -3041,6 +3539,13 @@ type K8SRecommendationServiceHandler interface {
 	// column. Scoped to one node group so the per-panel-open payload stays
 	// bounded.
 	ListNodeGroupCheckpointLabelState(context.Context, *connect.Request[v1.ListNodeGroupCheckpointLabelStateRequest]) (*connect.Response[v1.ListNodeGroupCheckpointLabelStateResponse], error)
+	// GetLiveMigrationReadiness reports, per cluster, how many nodes currently
+	// run a Ready DevZero node agent that has verified live-migration support
+	// (the node carries dakr.devzero.io/live-migration-ready=true). Policy
+	// writes that enable live migration are refused when every checked
+	// cluster reports zero, and the policy form disables the toggle for the
+	// same reason.
+	GetLiveMigrationReadiness(context.Context, *connect.Request[v1.GetLiveMigrationReadinessRequest]) (*connect.Response[v1.GetLiveMigrationReadinessResponse], error)
 	// GetNodeAnnotationReadiness checks how many nodes in a cluster have been
 	// annotated with AWS metadata by the Karpenter fork's node metadata controller.
 	GetNodeAnnotationReadiness(context.Context, *connect.Request[v1.GetNodeAnnotationReadinessRequest]) (*connect.Response[v1.GetNodeAnnotationReadinessResponse], error)
@@ -3059,6 +3564,17 @@ type K8SRecommendationServiceHandler interface {
 	AcknowledgeKarpenterOwnershipConflict(context.Context, *connect.Request[v1.AcknowledgeKarpenterOwnershipConflictRequest]) (*connect.Response[v1.AcknowledgeKarpenterOwnershipConflictResponse], error)
 	GetKarpenterSourceResources(context.Context, *connect.Request[v1.GetKarpenterSourceResourcesRequest]) (*connect.Response[v1.GetKarpenterSourceResourcesResponse], error)
 	GetKarpenterAdoptionStatus(context.Context, *connect.Request[v1.GetKarpenterAdoptionStatusRequest]) (*connect.Response[v1.GetKarpenterAdoptionStatusResponse], error)
+	// Predicts, before the Activate step enables the targets, whether applying
+	// each pool's compiled NodePool and NodeClass would change their Karpenter
+	// drift hash and so replace the pool's nodes.
+	PreviewKarpenterAdoptionDrift(context.Context, *connect.Request[v1.PreviewKarpenterAdoptionDriftRequest]) (*connect.Response[v1.PreviewKarpenterAdoptionDriftResponse], error)
+	// The Validate step: ask dzkarp to launch one test node per NodePool,
+	// watch the NodeClaims come up, then remove them.
+	StartKarpenterNodeValidation(context.Context, *connect.Request[v1.StartKarpenterNodeValidationRequest]) (*connect.Response[v1.StartKarpenterNodeValidationResponse], error)
+	GetKarpenterNodeValidationStatus(context.Context, *connect.Request[v1.GetKarpenterNodeValidationStatusRequest]) (*connect.Response[v1.GetKarpenterNodeValidationStatusResponse], error)
+	FinishKarpenterNodeValidation(context.Context, *connect.Request[v1.FinishKarpenterNodeValidationRequest]) (*connect.Response[v1.FinishKarpenterNodeValidationResponse], error)
+	AdoptKarpenterOwnershipConflicts(context.Context, *connect.Request[v1.AdoptKarpenterOwnershipConflictsRequest]) (*connect.Response[v1.AdoptKarpenterOwnershipConflictsResponse], error)
+	ReleaseKarpenterOwnershipConflicts(context.Context, *connect.Request[v1.ReleaseKarpenterOwnershipConflictsRequest]) (*connect.Response[v1.ReleaseKarpenterOwnershipConflictsResponse], error)
 	// NodePool validation phone-home
 	ReportNodePoolValidation(context.Context, *connect.Request[v1.ReportNodePoolValidationRequest]) (*connect.Response[v1.ReportNodePoolValidationResponse], error)
 	GetNodePoolValidations(context.Context, *connect.Request[v1.GetNodePoolValidationsRequest]) (*connect.Response[v1.GetNodePoolValidationsResponse], error)
@@ -3121,6 +3637,15 @@ type K8SRecommendationServiceHandler interface {
 	// targeting fields (policy_id optional — set in edit mode to distinguish
 	// "already owned by this policy" from "owned by someone else").
 	PreviewWorkloadOptimizationPolicyMatches(context.Context, *connect.Request[v1.PreviewWorkloadOptimizationPolicyMatchesRequest]) (*connect.Response[v1.PreviewWorkloadOptimizationPolicyMatchesResponse], error)
+	// SearchOptimizationCandidates is the generator's BY-WORKLOAD path (ADR
+	// 0006): it applies the full filter set — static selectors PLUS dynamic
+	// filters (health, behavioural signals, optimization state, disabled
+	// state) — and returns the concrete workloads now, with ownership and a
+	// rollup, keyset-paginated. Dynamic filters live only here, never on the
+	// policy path. The result feeds BatchPreviewWorkloadRules (impact) and
+	// BatchUpsertManualWorkloadRules (one-time rules) — it never creates a
+	// policy. Read-only.
+	SearchOptimizationCandidates(context.Context, *connect.Request[v1.SearchOptimizationCandidatesRequest]) (*connect.Response[v1.SearchOptimizationCandidatesResponse], error)
 	// Scheduler Policies: CRUD + targeting preview
 	CreateSchedulerPolicy(context.Context, *connect.Request[v1.CreateSchedulerPolicyRequest]) (*connect.Response[v1.CreateSchedulerPolicyResponse], error)
 	ListSchedulerPolicies(context.Context, *connect.Request[v1.ListSchedulerPoliciesRequest]) (*connect.Response[v1.ListSchedulerPoliciesResponse], error)
@@ -3136,6 +3661,10 @@ type K8SRecommendationServiceHandler interface {
 	// The sole way to change an EXISTING rule's disabled state. See message doc.
 	ToggleWorkloadRuleDisabled(context.Context, *connect.Request[v1.ToggleWorkloadRuleDisabledRequest]) (*connect.Response[v1.ToggleWorkloadRuleDisabledResponse], error)
 	PreviewWorkloadRule(context.Context, *connect.Request[v1.PreviewWorkloadRuleRequest]) (*connect.Response[v1.PreviewWorkloadRuleResponse], error)
+	// GetScalerMetricSeries returns time-series data for KEDA scaler metrics on a workload.
+	GetScalerMetricSeries(context.Context, *connect.Request[v1.GetScalerMetricSeriesRequest]) (*connect.Response[v1.GetScalerMetricSeriesResponse], error)
+	// GetReplicaCountSeries returns the desired/ready/available replica-count time series for a workload.
+	GetReplicaCountSeries(context.Context, *connect.Request[v1.GetReplicaCountSeriesRequest]) (*connect.Response[v1.GetReplicaCountSeriesResponse], error)
 	GetWorkloadRulesByPolicy(context.Context, *connect.Request[v1.GetWorkloadRulesByPolicyRequest]) (*connect.Response[v1.GetWorkloadRulesByPolicyResponse], error)
 	ListWorkloadRules(context.Context, *connect.Request[v1.ListWorkloadRulesRequest]) (*connect.Response[v1.ListWorkloadRulesResponse], error)
 	GetWorkloadRuleByID(context.Context, *connect.Request[v1.GetWorkloadRuleByIDRequest]) (*connect.Response[v1.GetWorkloadRuleByIDResponse], error)
@@ -3146,10 +3675,10 @@ type K8SRecommendationServiceHandler interface {
 	BulkDeleteWorkloadRules(context.Context, *connect.Request[v1.BulkDeleteWorkloadRulesRequest]) (*connect.Response[v1.BulkDeleteWorkloadRulesResponse], error)
 	BulkToggleWorkloadRulesDisabled(context.Context, *connect.Request[v1.BulkToggleWorkloadRulesDisabledRequest]) (*connect.Response[v1.BulkToggleWorkloadRulesDisabledResponse], error)
 	GetWorkloadContainerNames(context.Context, *connect.Request[v1.GetWorkloadContainerNamesRequest]) (*connect.Response[v1.GetWorkloadContainerNamesResponse], error)
-	BatchAutoOptimizeWorkloads(context.Context, *connect.Request[v1.BatchAutoOptimizeWorkloadsRequest]) (*connect.Response[v1.BatchAutoOptimizeWorkloadsResponse], error)
 	BatchUpsertManualWorkloadRules(context.Context, *connect.Request[v1.BatchUpsertManualWorkloadRulesRequest]) (*connect.Response[v1.BatchUpsertManualWorkloadRulesResponse], error)
 	BatchPreviewWorkloadRules(context.Context, *connect.Request[v1.BatchPreviewWorkloadRulesRequest]) (*connect.Response[v1.BatchPreviewWorkloadRulesResponse], error)
 	ApplyOneTimeOptimization(context.Context, *connect.Request[v1.ApplyOneTimeOptimizationRequest]) (*connect.Response[v1.ApplyOneTimeOptimizationResponse], error)
+	ForceWorkloadRuleRecommendation(context.Context, *connect.Request[v1.ForceWorkloadRuleRecommendationRequest]) (*connect.Response[v1.ForceWorkloadRuleRecommendationResponse], error)
 	// DeleteRuleAndApplyRecommendation is the v2 panic button: atomically deletes a WorkloadRule
 	// (triggering CRD removal from the cluster) and creates a one-time WorkloadRecommendation
 	// from user-adjusted values. After this call the workload receives no further auto-recommendations
@@ -3194,6 +3723,11 @@ type K8SRecommendationServiceHandler interface {
 	// then the handlers return CodeUnimplemented.
 	PreviewSnapshotRecommendationConfig(context.Context, *connect.Request[v1.PreviewSnapshotRecommendationConfigRequest]) (*connect.Response[v1.PreviewSnapshotRecommendationConfigResponse], error)
 	PreviewForensicSnapshotRecommendationConfig(context.Context, *connect.Request[v1.PreviewForensicSnapshotRecommendationConfigRequest]) (*connect.Response[v1.PreviewForensicSnapshotRecommendationConfigResponse], error)
+	// IaC export RPCs
+	GenerateWorkloadPolicyIaC(context.Context, *connect.Request[v1.GenerateWorkloadPolicyIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error)
+	GenerateNodePolicyIaC(context.Context, *connect.Request[v1.GenerateNodePolicyIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error)
+	GenerateWorkloadRuleIaC(context.Context, *connect.Request[v1.GenerateWorkloadRuleIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error)
+	GenerateClusterIaC(context.Context, *connect.Request[v1.GenerateClusterIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error)
 }
 
 // NewK8SRecommendationServiceHandler builds an HTTP handler from the service implementation. It
@@ -3282,6 +3816,11 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 		svc.GetPolicyRecommendedDefaults,
 		opts...,
 	)
+	k8SRecommendationServiceGetDefaultOptimizationConfigHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGetDefaultOptimizationConfigProcedure,
+		svc.GetDefaultOptimizationConfig,
+		opts...,
+	)
 	k8SRecommendationServiceListWorkloadRecommendationPoliciesHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceListWorkloadRecommendationPoliciesProcedure,
 		svc.ListWorkloadRecommendationPolicies,
@@ -3325,6 +3864,11 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 	k8SRecommendationServiceUpdateWorkloadPolicyTargetHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceUpdateWorkloadPolicyTargetProcedure,
 		svc.UpdateWorkloadPolicyTarget,
+		opts...,
+	)
+	k8SRecommendationServiceMoveWorkloadPolicyTargetHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceMoveWorkloadPolicyTargetProcedure,
+		svc.MoveWorkloadPolicyTarget,
 		opts...,
 	)
 	k8SRecommendationServiceDeleteWorkloadPolicyTargetHandler := connect.NewUnaryHandler(
@@ -3472,6 +4016,16 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 		svc.DeleteNodePolicy,
 		opts...,
 	)
+	k8SRecommendationServiceUpsertNodePolicyOverridesHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceUpsertNodePolicyOverridesProcedure,
+		svc.UpsertNodePolicyOverrides,
+		opts...,
+	)
+	k8SRecommendationServiceDeleteNodePolicyOverrideHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceDeleteNodePolicyOverrideProcedure,
+		svc.DeleteNodePolicyOverride,
+		opts...,
+	)
 	k8SRecommendationServiceSuggestedNodePolicyHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceSuggestedNodePolicyProcedure,
 		svc.SuggestedNodePolicy,
@@ -3487,9 +4041,44 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 		svc.SuggestNodePolicyImprovements,
 		opts...,
 	)
+	k8SRecommendationServiceGetNodeGroupSimulationContextHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGetNodeGroupSimulationContextProcedure,
+		svc.GetNodeGroupSimulationContext,
+		opts...,
+	)
+	k8SRecommendationServiceSimulateNodeGroupHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceSimulateNodeGroupProcedure,
+		svc.SimulateNodeGroup,
+		opts...,
+	)
+	k8SRecommendationServiceGetNodeSimulationContextHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGetNodeSimulationContextProcedure,
+		svc.GetNodeSimulationContext,
+		opts...,
+	)
+	k8SRecommendationServiceSimulateNodesHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceSimulateNodesProcedure,
+		svc.SimulateNodes,
+		opts...,
+	)
+	k8SRecommendationServicePlanSimulationPolicyEditsHandler := connect.NewUnaryHandler(
+		K8SRecommendationServicePlanSimulationPolicyEditsProcedure,
+		svc.PlanSimulationPolicyEdits,
+		opts...,
+	)
 	k8SRecommendationServiceListClusterNodePolicySuggestionsHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceListClusterNodePolicySuggestionsProcedure,
 		svc.ListClusterNodePolicySuggestions,
+		opts...,
+	)
+	k8SRecommendationServiceListNodePolicyConsolidationsHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceListNodePolicyConsolidationsProcedure,
+		svc.ListNodePolicyConsolidations,
+		opts...,
+	)
+	k8SRecommendationServicePreviewNodePolicyConsolidationHandler := connect.NewUnaryHandler(
+		K8SRecommendationServicePreviewNodePolicyConsolidationProcedure,
+		svc.PreviewNodePolicyConsolidation,
 		opts...,
 	)
 	k8SRecommendationServiceGenerateNodePoliciesFromKarpenterHandler := connect.NewUnaryHandler(
@@ -3530,6 +4119,11 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 	k8SRecommendationServiceListNodeGroupCheckpointLabelStateHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceListNodeGroupCheckpointLabelStateProcedure,
 		svc.ListNodeGroupCheckpointLabelState,
+		opts...,
+	)
+	k8SRecommendationServiceGetLiveMigrationReadinessHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGetLiveMigrationReadinessProcedure,
+		svc.GetLiveMigrationReadiness,
 		opts...,
 	)
 	k8SRecommendationServiceGetNodeAnnotationReadinessHandler := connect.NewUnaryHandler(
@@ -3580,6 +4174,36 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 	k8SRecommendationServiceGetKarpenterAdoptionStatusHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceGetKarpenterAdoptionStatusProcedure,
 		svc.GetKarpenterAdoptionStatus,
+		opts...,
+	)
+	k8SRecommendationServicePreviewKarpenterAdoptionDriftHandler := connect.NewUnaryHandler(
+		K8SRecommendationServicePreviewKarpenterAdoptionDriftProcedure,
+		svc.PreviewKarpenterAdoptionDrift,
+		opts...,
+	)
+	k8SRecommendationServiceStartKarpenterNodeValidationHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceStartKarpenterNodeValidationProcedure,
+		svc.StartKarpenterNodeValidation,
+		opts...,
+	)
+	k8SRecommendationServiceGetKarpenterNodeValidationStatusHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGetKarpenterNodeValidationStatusProcedure,
+		svc.GetKarpenterNodeValidationStatus,
+		opts...,
+	)
+	k8SRecommendationServiceFinishKarpenterNodeValidationHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceFinishKarpenterNodeValidationProcedure,
+		svc.FinishKarpenterNodeValidation,
+		opts...,
+	)
+	k8SRecommendationServiceAdoptKarpenterOwnershipConflictsHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceAdoptKarpenterOwnershipConflictsProcedure,
+		svc.AdoptKarpenterOwnershipConflicts,
+		opts...,
+	)
+	k8SRecommendationServiceReleaseKarpenterOwnershipConflictsHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceReleaseKarpenterOwnershipConflictsProcedure,
+		svc.ReleaseKarpenterOwnershipConflicts,
 		opts...,
 	)
 	k8SRecommendationServiceReportNodePoolValidationHandler := connect.NewUnaryHandler(
@@ -3797,6 +4421,11 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 		svc.PreviewWorkloadOptimizationPolicyMatches,
 		opts...,
 	)
+	k8SRecommendationServiceSearchOptimizationCandidatesHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceSearchOptimizationCandidatesProcedure,
+		svc.SearchOptimizationCandidates,
+		opts...,
+	)
 	k8SRecommendationServiceCreateSchedulerPolicyHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceCreateSchedulerPolicyProcedure,
 		svc.CreateSchedulerPolicy,
@@ -3845,6 +4474,16 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 	k8SRecommendationServicePreviewWorkloadRuleHandler := connect.NewUnaryHandler(
 		K8SRecommendationServicePreviewWorkloadRuleProcedure,
 		svc.PreviewWorkloadRule,
+		opts...,
+	)
+	k8SRecommendationServiceGetScalerMetricSeriesHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGetScalerMetricSeriesProcedure,
+		svc.GetScalerMetricSeries,
+		opts...,
+	)
+	k8SRecommendationServiceGetReplicaCountSeriesHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGetReplicaCountSeriesProcedure,
+		svc.GetReplicaCountSeries,
 		opts...,
 	)
 	k8SRecommendationServiceGetWorkloadRulesByPolicyHandler := connect.NewUnaryHandler(
@@ -3897,11 +4536,6 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 		svc.GetWorkloadContainerNames,
 		opts...,
 	)
-	k8SRecommendationServiceBatchAutoOptimizeWorkloadsHandler := connect.NewUnaryHandler(
-		K8SRecommendationServiceBatchAutoOptimizeWorkloadsProcedure,
-		svc.BatchAutoOptimizeWorkloads,
-		opts...,
-	)
 	k8SRecommendationServiceBatchUpsertManualWorkloadRulesHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceBatchUpsertManualWorkloadRulesProcedure,
 		svc.BatchUpsertManualWorkloadRules,
@@ -3915,6 +4549,11 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 	k8SRecommendationServiceApplyOneTimeOptimizationHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceApplyOneTimeOptimizationProcedure,
 		svc.ApplyOneTimeOptimization,
+		opts...,
+	)
+	k8SRecommendationServiceForceWorkloadRuleRecommendationHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceForceWorkloadRuleRecommendationProcedure,
+		svc.ForceWorkloadRuleRecommendation,
 		opts...,
 	)
 	k8SRecommendationServiceDeleteRuleAndApplyRecommendationHandler := connect.NewUnaryHandler(
@@ -4057,6 +4696,26 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 		svc.PreviewForensicSnapshotRecommendationConfig,
 		opts...,
 	)
+	k8SRecommendationServiceGenerateWorkloadPolicyIaCHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGenerateWorkloadPolicyIaCProcedure,
+		svc.GenerateWorkloadPolicyIaC,
+		opts...,
+	)
+	k8SRecommendationServiceGenerateNodePolicyIaCHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGenerateNodePolicyIaCProcedure,
+		svc.GenerateNodePolicyIaC,
+		opts...,
+	)
+	k8SRecommendationServiceGenerateWorkloadRuleIaCHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGenerateWorkloadRuleIaCProcedure,
+		svc.GenerateWorkloadRuleIaC,
+		opts...,
+	)
+	k8SRecommendationServiceGenerateClusterIaCHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGenerateClusterIaCProcedure,
+		svc.GenerateClusterIaC,
+		opts...,
+	)
 	return "/api.v1.K8sRecommendationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case K8SRecommendationServiceGetNodeGroupStatsProcedure:
@@ -4091,6 +4750,8 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServiceGetWorkloadRecommendationPolicyHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceGetPolicyRecommendedDefaultsProcedure:
 			k8SRecommendationServiceGetPolicyRecommendedDefaultsHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGetDefaultOptimizationConfigProcedure:
+			k8SRecommendationServiceGetDefaultOptimizationConfigHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceListWorkloadRecommendationPoliciesProcedure:
 			k8SRecommendationServiceListWorkloadRecommendationPoliciesHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceUpdateWorkloadRecommendationPolicyProcedure:
@@ -4109,6 +4770,8 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServiceListWorkloadPolicyTargetsHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceUpdateWorkloadPolicyTargetProcedure:
 			k8SRecommendationServiceUpdateWorkloadPolicyTargetHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceMoveWorkloadPolicyTargetProcedure:
+			k8SRecommendationServiceMoveWorkloadPolicyTargetHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceDeleteWorkloadPolicyTargetProcedure:
 			k8SRecommendationServiceDeleteWorkloadPolicyTargetHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceToggleWorkloadPolicyTargetsProcedure:
@@ -4167,14 +4830,32 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServiceUpdateNodePolicyHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceDeleteNodePolicyProcedure:
 			k8SRecommendationServiceDeleteNodePolicyHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceUpsertNodePolicyOverridesProcedure:
+			k8SRecommendationServiceUpsertNodePolicyOverridesHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceDeleteNodePolicyOverrideProcedure:
+			k8SRecommendationServiceDeleteNodePolicyOverrideHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceSuggestedNodePolicyProcedure:
 			k8SRecommendationServiceSuggestedNodePolicyHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceSuggestedKarpenterConfigProcedure:
 			k8SRecommendationServiceSuggestedKarpenterConfigHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceSuggestNodePolicyImprovementsProcedure:
 			k8SRecommendationServiceSuggestNodePolicyImprovementsHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGetNodeGroupSimulationContextProcedure:
+			k8SRecommendationServiceGetNodeGroupSimulationContextHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceSimulateNodeGroupProcedure:
+			k8SRecommendationServiceSimulateNodeGroupHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGetNodeSimulationContextProcedure:
+			k8SRecommendationServiceGetNodeSimulationContextHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceSimulateNodesProcedure:
+			k8SRecommendationServiceSimulateNodesHandler.ServeHTTP(w, r)
+		case K8SRecommendationServicePlanSimulationPolicyEditsProcedure:
+			k8SRecommendationServicePlanSimulationPolicyEditsHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceListClusterNodePolicySuggestionsProcedure:
 			k8SRecommendationServiceListClusterNodePolicySuggestionsHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceListNodePolicyConsolidationsProcedure:
+			k8SRecommendationServiceListNodePolicyConsolidationsHandler.ServeHTTP(w, r)
+		case K8SRecommendationServicePreviewNodePolicyConsolidationProcedure:
+			k8SRecommendationServicePreviewNodePolicyConsolidationHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceGenerateNodePoliciesFromKarpenterProcedure:
 			k8SRecommendationServiceGenerateNodePoliciesFromKarpenterHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceGenerateNodePoliciesFromNodeGroupsProcedure:
@@ -4191,6 +4872,8 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServiceGetClusterCheckpointLabelCoverageHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceListNodeGroupCheckpointLabelStateProcedure:
 			k8SRecommendationServiceListNodeGroupCheckpointLabelStateHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGetLiveMigrationReadinessProcedure:
+			k8SRecommendationServiceGetLiveMigrationReadinessHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceGetNodeAnnotationReadinessProcedure:
 			k8SRecommendationServiceGetNodeAnnotationReadinessHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceDetectClusterAutoscalerProcedure:
@@ -4211,6 +4894,18 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServiceGetKarpenterSourceResourcesHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceGetKarpenterAdoptionStatusProcedure:
 			k8SRecommendationServiceGetKarpenterAdoptionStatusHandler.ServeHTTP(w, r)
+		case K8SRecommendationServicePreviewKarpenterAdoptionDriftProcedure:
+			k8SRecommendationServicePreviewKarpenterAdoptionDriftHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceStartKarpenterNodeValidationProcedure:
+			k8SRecommendationServiceStartKarpenterNodeValidationHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGetKarpenterNodeValidationStatusProcedure:
+			k8SRecommendationServiceGetKarpenterNodeValidationStatusHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceFinishKarpenterNodeValidationProcedure:
+			k8SRecommendationServiceFinishKarpenterNodeValidationHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceAdoptKarpenterOwnershipConflictsProcedure:
+			k8SRecommendationServiceAdoptKarpenterOwnershipConflictsHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceReleaseKarpenterOwnershipConflictsProcedure:
+			k8SRecommendationServiceReleaseKarpenterOwnershipConflictsHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceReportNodePoolValidationProcedure:
 			k8SRecommendationServiceReportNodePoolValidationHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceGetNodePoolValidationsProcedure:
@@ -4297,6 +4992,8 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServiceDeleteWorkloadOptimizationPolicyHandler.ServeHTTP(w, r)
 		case K8SRecommendationServicePreviewWorkloadOptimizationPolicyMatchesProcedure:
 			k8SRecommendationServicePreviewWorkloadOptimizationPolicyMatchesHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceSearchOptimizationCandidatesProcedure:
+			k8SRecommendationServiceSearchOptimizationCandidatesHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceCreateSchedulerPolicyProcedure:
 			k8SRecommendationServiceCreateSchedulerPolicyHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceListSchedulerPoliciesProcedure:
@@ -4317,6 +5014,10 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServiceToggleWorkloadRuleDisabledHandler.ServeHTTP(w, r)
 		case K8SRecommendationServicePreviewWorkloadRuleProcedure:
 			k8SRecommendationServicePreviewWorkloadRuleHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGetScalerMetricSeriesProcedure:
+			k8SRecommendationServiceGetScalerMetricSeriesHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGetReplicaCountSeriesProcedure:
+			k8SRecommendationServiceGetReplicaCountSeriesHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceGetWorkloadRulesByPolicyProcedure:
 			k8SRecommendationServiceGetWorkloadRulesByPolicyHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceListWorkloadRulesProcedure:
@@ -4337,14 +5038,14 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServiceBulkToggleWorkloadRulesDisabledHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceGetWorkloadContainerNamesProcedure:
 			k8SRecommendationServiceGetWorkloadContainerNamesHandler.ServeHTTP(w, r)
-		case K8SRecommendationServiceBatchAutoOptimizeWorkloadsProcedure:
-			k8SRecommendationServiceBatchAutoOptimizeWorkloadsHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceBatchUpsertManualWorkloadRulesProcedure:
 			k8SRecommendationServiceBatchUpsertManualWorkloadRulesHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceBatchPreviewWorkloadRulesProcedure:
 			k8SRecommendationServiceBatchPreviewWorkloadRulesHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceApplyOneTimeOptimizationProcedure:
 			k8SRecommendationServiceApplyOneTimeOptimizationHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceForceWorkloadRuleRecommendationProcedure:
+			k8SRecommendationServiceForceWorkloadRuleRecommendationHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceDeleteRuleAndApplyRecommendationProcedure:
 			k8SRecommendationServiceDeleteRuleAndApplyRecommendationHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceGetNodeRecommendationStatusProcedure:
@@ -4401,6 +5102,14 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServicePreviewSnapshotRecommendationConfigHandler.ServeHTTP(w, r)
 		case K8SRecommendationServicePreviewForensicSnapshotRecommendationConfigProcedure:
 			k8SRecommendationServicePreviewForensicSnapshotRecommendationConfigHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGenerateWorkloadPolicyIaCProcedure:
+			k8SRecommendationServiceGenerateWorkloadPolicyIaCHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGenerateNodePolicyIaCProcedure:
+			k8SRecommendationServiceGenerateNodePolicyIaCHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGenerateWorkloadRuleIaCProcedure:
+			k8SRecommendationServiceGenerateWorkloadRuleIaCHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGenerateClusterIaCProcedure:
+			k8SRecommendationServiceGenerateClusterIaCHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -4474,6 +5183,10 @@ func (UnimplementedK8SRecommendationServiceHandler) GetPolicyRecommendedDefaults
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetPolicyRecommendedDefaults is not implemented"))
 }
 
+func (UnimplementedK8SRecommendationServiceHandler) GetDefaultOptimizationConfig(context.Context, *connect.Request[v1.GetDefaultOptimizationConfigRequest]) (*connect.Response[v1.GetDefaultOptimizationConfigResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetDefaultOptimizationConfig is not implemented"))
+}
+
 func (UnimplementedK8SRecommendationServiceHandler) ListWorkloadRecommendationPolicies(context.Context, *connect.Request[v1.ListWorkloadRecommendationPoliciesRequest]) (*connect.Response[v1.ListWorkloadRecommendationPoliciesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.ListWorkloadRecommendationPolicies is not implemented"))
 }
@@ -4508,6 +5221,10 @@ func (UnimplementedK8SRecommendationServiceHandler) ListWorkloadPolicyTargets(co
 
 func (UnimplementedK8SRecommendationServiceHandler) UpdateWorkloadPolicyTarget(context.Context, *connect.Request[v1.UpdateWorkloadPolicyTargetRequest]) (*connect.Response[v1.UpdateWorkloadPolicyTargetResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.UpdateWorkloadPolicyTarget is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) MoveWorkloadPolicyTarget(context.Context, *connect.Request[v1.MoveWorkloadPolicyTargetRequest]) (*connect.Response[v1.MoveWorkloadPolicyTargetResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.MoveWorkloadPolicyTarget is not implemented"))
 }
 
 func (UnimplementedK8SRecommendationServiceHandler) DeleteWorkloadPolicyTarget(context.Context, *connect.Request[v1.DeleteWorkloadPolicyTargetRequest]) (*connect.Response[v1.DeleteWorkloadPolicyTargetResponse], error) {
@@ -4626,6 +5343,14 @@ func (UnimplementedK8SRecommendationServiceHandler) DeleteNodePolicy(context.Con
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.DeleteNodePolicy is not implemented"))
 }
 
+func (UnimplementedK8SRecommendationServiceHandler) UpsertNodePolicyOverrides(context.Context, *connect.Request[v1.UpsertNodePolicyOverridesRequest]) (*connect.Response[v1.UpsertNodePolicyOverridesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.UpsertNodePolicyOverrides is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) DeleteNodePolicyOverride(context.Context, *connect.Request[v1.DeleteNodePolicyOverrideRequest]) (*connect.Response[v1.DeleteNodePolicyOverrideResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.DeleteNodePolicyOverride is not implemented"))
+}
+
 func (UnimplementedK8SRecommendationServiceHandler) SuggestedNodePolicy(context.Context, *connect.Request[v1.SuggestedNodePolicyRequest]) (*connect.Response[v1.SuggestedNodePolicyResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.SuggestedNodePolicy is not implemented"))
 }
@@ -4638,8 +5363,36 @@ func (UnimplementedK8SRecommendationServiceHandler) SuggestNodePolicyImprovement
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.SuggestNodePolicyImprovements is not implemented"))
 }
 
+func (UnimplementedK8SRecommendationServiceHandler) GetNodeGroupSimulationContext(context.Context, *connect.Request[v1.GetNodeGroupSimulationContextRequest]) (*connect.Response[v1.GetNodeGroupSimulationContextResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetNodeGroupSimulationContext is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) SimulateNodeGroup(context.Context, *connect.Request[v1.SimulateNodeGroupRequest]) (*connect.Response[v1.SimulateNodeGroupResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.SimulateNodeGroup is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GetNodeSimulationContext(context.Context, *connect.Request[v1.GetNodeSimulationContextRequest]) (*connect.Response[v1.GetNodeSimulationContextResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetNodeSimulationContext is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) SimulateNodes(context.Context, *connect.Request[v1.SimulateNodesRequest]) (*connect.Response[v1.SimulateNodesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.SimulateNodes is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) PlanSimulationPolicyEdits(context.Context, *connect.Request[v1.PlanSimulationPolicyEditsRequest]) (*connect.Response[v1.PlanSimulationPolicyEditsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.PlanSimulationPolicyEdits is not implemented"))
+}
+
 func (UnimplementedK8SRecommendationServiceHandler) ListClusterNodePolicySuggestions(context.Context, *connect.Request[v1.ListClusterNodePolicySuggestionsRequest]) (*connect.Response[v1.ListClusterNodePolicySuggestionsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.ListClusterNodePolicySuggestions is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) ListNodePolicyConsolidations(context.Context, *connect.Request[v1.ListNodePolicyConsolidationsRequest]) (*connect.Response[v1.ListNodePolicyConsolidationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.ListNodePolicyConsolidations is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) PreviewNodePolicyConsolidation(context.Context, *connect.Request[v1.PreviewNodePolicyConsolidationRequest]) (*connect.Response[v1.PreviewNodePolicyConsolidationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.PreviewNodePolicyConsolidation is not implemented"))
 }
 
 func (UnimplementedK8SRecommendationServiceHandler) GenerateNodePoliciesFromKarpenter(context.Context, *connect.Request[v1.GenerateNodePoliciesFromKarpenterRequest]) (*connect.Response[v1.GenerateNodePoliciesFromKarpenterResponse], error) {
@@ -4672,6 +5425,10 @@ func (UnimplementedK8SRecommendationServiceHandler) GetClusterCheckpointLabelCov
 
 func (UnimplementedK8SRecommendationServiceHandler) ListNodeGroupCheckpointLabelState(context.Context, *connect.Request[v1.ListNodeGroupCheckpointLabelStateRequest]) (*connect.Response[v1.ListNodeGroupCheckpointLabelStateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.ListNodeGroupCheckpointLabelState is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GetLiveMigrationReadiness(context.Context, *connect.Request[v1.GetLiveMigrationReadinessRequest]) (*connect.Response[v1.GetLiveMigrationReadinessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetLiveMigrationReadiness is not implemented"))
 }
 
 func (UnimplementedK8SRecommendationServiceHandler) GetNodeAnnotationReadiness(context.Context, *connect.Request[v1.GetNodeAnnotationReadinessRequest]) (*connect.Response[v1.GetNodeAnnotationReadinessResponse], error) {
@@ -4712,6 +5469,30 @@ func (UnimplementedK8SRecommendationServiceHandler) GetKarpenterSourceResources(
 
 func (UnimplementedK8SRecommendationServiceHandler) GetKarpenterAdoptionStatus(context.Context, *connect.Request[v1.GetKarpenterAdoptionStatusRequest]) (*connect.Response[v1.GetKarpenterAdoptionStatusResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetKarpenterAdoptionStatus is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) PreviewKarpenterAdoptionDrift(context.Context, *connect.Request[v1.PreviewKarpenterAdoptionDriftRequest]) (*connect.Response[v1.PreviewKarpenterAdoptionDriftResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.PreviewKarpenterAdoptionDrift is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) StartKarpenterNodeValidation(context.Context, *connect.Request[v1.StartKarpenterNodeValidationRequest]) (*connect.Response[v1.StartKarpenterNodeValidationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.StartKarpenterNodeValidation is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GetKarpenterNodeValidationStatus(context.Context, *connect.Request[v1.GetKarpenterNodeValidationStatusRequest]) (*connect.Response[v1.GetKarpenterNodeValidationStatusResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetKarpenterNodeValidationStatus is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) FinishKarpenterNodeValidation(context.Context, *connect.Request[v1.FinishKarpenterNodeValidationRequest]) (*connect.Response[v1.FinishKarpenterNodeValidationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.FinishKarpenterNodeValidation is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) AdoptKarpenterOwnershipConflicts(context.Context, *connect.Request[v1.AdoptKarpenterOwnershipConflictsRequest]) (*connect.Response[v1.AdoptKarpenterOwnershipConflictsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.AdoptKarpenterOwnershipConflicts is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) ReleaseKarpenterOwnershipConflicts(context.Context, *connect.Request[v1.ReleaseKarpenterOwnershipConflictsRequest]) (*connect.Response[v1.ReleaseKarpenterOwnershipConflictsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.ReleaseKarpenterOwnershipConflicts is not implemented"))
 }
 
 func (UnimplementedK8SRecommendationServiceHandler) ReportNodePoolValidation(context.Context, *connect.Request[v1.ReportNodePoolValidationRequest]) (*connect.Response[v1.ReportNodePoolValidationResponse], error) {
@@ -4886,6 +5667,10 @@ func (UnimplementedK8SRecommendationServiceHandler) PreviewWorkloadOptimizationP
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.PreviewWorkloadOptimizationPolicyMatches is not implemented"))
 }
 
+func (UnimplementedK8SRecommendationServiceHandler) SearchOptimizationCandidates(context.Context, *connect.Request[v1.SearchOptimizationCandidatesRequest]) (*connect.Response[v1.SearchOptimizationCandidatesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.SearchOptimizationCandidates is not implemented"))
+}
+
 func (UnimplementedK8SRecommendationServiceHandler) CreateSchedulerPolicy(context.Context, *connect.Request[v1.CreateSchedulerPolicyRequest]) (*connect.Response[v1.CreateSchedulerPolicyResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.CreateSchedulerPolicy is not implemented"))
 }
@@ -4924,6 +5709,14 @@ func (UnimplementedK8SRecommendationServiceHandler) ToggleWorkloadRuleDisabled(c
 
 func (UnimplementedK8SRecommendationServiceHandler) PreviewWorkloadRule(context.Context, *connect.Request[v1.PreviewWorkloadRuleRequest]) (*connect.Response[v1.PreviewWorkloadRuleResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.PreviewWorkloadRule is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GetScalerMetricSeries(context.Context, *connect.Request[v1.GetScalerMetricSeriesRequest]) (*connect.Response[v1.GetScalerMetricSeriesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetScalerMetricSeries is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GetReplicaCountSeries(context.Context, *connect.Request[v1.GetReplicaCountSeriesRequest]) (*connect.Response[v1.GetReplicaCountSeriesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetReplicaCountSeries is not implemented"))
 }
 
 func (UnimplementedK8SRecommendationServiceHandler) GetWorkloadRulesByPolicy(context.Context, *connect.Request[v1.GetWorkloadRulesByPolicyRequest]) (*connect.Response[v1.GetWorkloadRulesByPolicyResponse], error) {
@@ -4966,10 +5759,6 @@ func (UnimplementedK8SRecommendationServiceHandler) GetWorkloadContainerNames(co
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetWorkloadContainerNames is not implemented"))
 }
 
-func (UnimplementedK8SRecommendationServiceHandler) BatchAutoOptimizeWorkloads(context.Context, *connect.Request[v1.BatchAutoOptimizeWorkloadsRequest]) (*connect.Response[v1.BatchAutoOptimizeWorkloadsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.BatchAutoOptimizeWorkloads is not implemented"))
-}
-
 func (UnimplementedK8SRecommendationServiceHandler) BatchUpsertManualWorkloadRules(context.Context, *connect.Request[v1.BatchUpsertManualWorkloadRulesRequest]) (*connect.Response[v1.BatchUpsertManualWorkloadRulesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.BatchUpsertManualWorkloadRules is not implemented"))
 }
@@ -4980,6 +5769,10 @@ func (UnimplementedK8SRecommendationServiceHandler) BatchPreviewWorkloadRules(co
 
 func (UnimplementedK8SRecommendationServiceHandler) ApplyOneTimeOptimization(context.Context, *connect.Request[v1.ApplyOneTimeOptimizationRequest]) (*connect.Response[v1.ApplyOneTimeOptimizationResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.ApplyOneTimeOptimization is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) ForceWorkloadRuleRecommendation(context.Context, *connect.Request[v1.ForceWorkloadRuleRecommendationRequest]) (*connect.Response[v1.ForceWorkloadRuleRecommendationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.ForceWorkloadRuleRecommendation is not implemented"))
 }
 
 func (UnimplementedK8SRecommendationServiceHandler) DeleteRuleAndApplyRecommendation(context.Context, *connect.Request[v1.DeleteRuleAndApplyRecommendationRequest]) (*connect.Response[v1.DeleteRuleAndApplyRecommendationResponse], error) {
@@ -5092,4 +5885,20 @@ func (UnimplementedK8SRecommendationServiceHandler) PreviewSnapshotRecommendatio
 
 func (UnimplementedK8SRecommendationServiceHandler) PreviewForensicSnapshotRecommendationConfig(context.Context, *connect.Request[v1.PreviewForensicSnapshotRecommendationConfigRequest]) (*connect.Response[v1.PreviewForensicSnapshotRecommendationConfigResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.PreviewForensicSnapshotRecommendationConfig is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GenerateWorkloadPolicyIaC(context.Context, *connect.Request[v1.GenerateWorkloadPolicyIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GenerateWorkloadPolicyIaC is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GenerateNodePolicyIaC(context.Context, *connect.Request[v1.GenerateNodePolicyIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GenerateNodePolicyIaC is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GenerateWorkloadRuleIaC(context.Context, *connect.Request[v1.GenerateWorkloadRuleIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GenerateWorkloadRuleIaC is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GenerateClusterIaC(context.Context, *connect.Request[v1.GenerateClusterIaCRequest]) (*connect.Response[v1.GenerateResourceIaCResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GenerateClusterIaC is not implemented"))
 }

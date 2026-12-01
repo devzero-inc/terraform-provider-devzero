@@ -1,0 +1,245 @@
+// dakr/proto/api/v1/trigger_authentication.proto
+syntax = "proto3";
+
+package api.v1;
+
+option go_package = "github.com/devzero-inc/services/dakr/gen/api/v1;gen";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// TriggerAuthenticationParameterMapping declares that a KEDA authentication
+// parameter is supplied by a key inside a customer-owned Secret.
+//
+// Every one of these three strings was typed by the user. DevZero never
+// discovers a Secret name, never enumerates the keys inside one, and has no
+// field capable of holding a key's value.
+message TriggerAuthenticationParameterMapping {
+    // The KEDA authentication parameter name, as the scaler expects it
+    // (for example "sasl_password").
+    string parameter = 1;
+    // Name of a Secret in the record's own namespace. Namespace is never part
+    // of this message: a record may only name Secrets beside itself.
+    string secret_name = 2;
+    // Key inside that Secret. Defaults, in the authoring UI, to the parameter's
+    // own name -- the mismatch case (password -> sasl_password) is why the
+    // mapping is explicit rather than inferred.
+    string secret_key = 3;
+}
+
+// TriggerAuthenticationSecretSource supplies parameters from keys inside
+// Secrets in the record's own namespace, and carries nothing else.
+//
+// There is deliberately no declared-Secret list here. The set of Secrets this
+// record exposes to KEDA is exactly distinct(parameter_mappings[].secret_name),
+// so deriving it keeps the credential audit trail from overstating the grant: a
+// Secret the user named but never mapped is never handed to KEDA. The authoring
+// UI still asks for Secret names first, as form state, and rebuilds that list
+// from the mappings when editing an existing record.
+message TriggerAuthenticationSecretSource {
+    repeated TriggerAuthenticationParameterMapping parameter_mappings = 1;
+}
+
+// TriggerAuthenticationPodIdentitySource delegates authentication to the pod's
+// own cloud identity.
+//
+// It supplies no named parameters, so there is nothing per-parameter for the
+// operator to resolve. A record whose only source is this one is checked and
+// has no keys to check -- which is an answer, and not the same as "resolved
+// zero of zero".
+message TriggerAuthenticationPodIdentitySource {
+    string provider = 1;
+    optional string identity_id = 2;
+}
+
+// TriggerAuthenticationSource is one credential family on a record.
+//
+// A record carries a LIST of these and may combine them: a pod identity for the
+// endpoint plus a Secret for one parameter is a single record with two sources.
+// KEDA has always allowed that -- the old one-mode-per-record rule was DevZero's
+// own narrowing, not a KEDA constraint.
+//
+// At most one source per kind, enforced in validation rather than by this type.
+// Four of KEDA's own source families are list-shaped, so relaxing that later is
+// a validation change and not a schema change.
+//
+// unrecognized_kind is what a binary sees when it reads a record written by a
+// newer one. The kind is named so it can be reported rather than guessed at,
+// and such a record is served read-only: an update that could only save by
+// dropping the source it cannot read is refused instead.
+message TriggerAuthenticationSource {
+    oneof source {
+        TriggerAuthenticationSecretSource secret = 1;
+        TriggerAuthenticationPodIdentitySource pod_identity = 2;
+        string unrecognized_kind = 3;
+    }
+}
+
+// TriggerAuthenticationParameterStatus is the operator's answer for one
+// mapped parameter: did this key exist.
+//
+// It is a presence answer and nothing more. The operator never reports which
+// keys DO exist beyond the ones it was asked about, so a report can never
+// widen DevZero's knowledge of the cluster's Secrets.
+message TriggerAuthenticationParameterStatus {
+    string parameter = 1;
+    bool resolved = 2;
+    // Why the parameter did not resolve. Names only -- never a value.
+    optional string error = 3;
+    // Which source family answered. Only verifiable kinds ever appear here,
+    // which today means "secret" and nothing else.
+    string source_kind = 4;
+}
+
+// TriggerAuthenticationResolutionReport is the operator's per-parameter
+// resolution answer for a record.
+//
+// Its PRESENCE is load-bearing, and so is the difference between absent and
+// empty. Absent means nothing has ever looked at this record. Present with zero
+// entries means the record was checked and had nothing to check, because no
+// source on it is verifiable -- a real answer that must never be rendered as
+// "Resolved 0/0". This is why the backing column is nullable with no default.
+message TriggerAuthenticationResolutionReport {
+    repeated TriggerAuthenticationParameterStatus parameters = 1;
+    google.protobuf.Timestamp reported_at = 2;
+}
+
+// TriggerAuthentication is a DevZero record that maps 1:1 onto a Kubernetes
+// TriggerAuthentication: the credentials half of a KEDA trigger, and nothing
+// else. It carries no endpoint and no live probe.
+//
+// It has two names (docs/keda/adr/0001-split-display-name-from-object-name.md):
+// display_name is free text the user can rename at will, object_name is derived
+// once from the record id and is what lives in the cluster and what a trigger's
+// authenticationRef resolves to.
+message TriggerAuthentication {
+    string id = 1;
+    string cluster_id = 2;
+    string team_id = 3;
+    // Free text, the only name the user is asked for. Freely renamable; never
+    // participates in deriving object_name.
+    string display_name = 4;
+    // Machine-derived once at creation from the record id: a short prefixed
+    // form, valid as a Kubernetes name, collision-free by construction, and
+    // immutable. Stored rather than recomputed on read.
+    string object_name = 5;
+    // Frozen at creation. Part of the reference contract: a rule may only
+    // reference a record in its own namespace.
+    string namespace = 6;
+    // Frozen at creation. Permissive by design -- KEDA ships ~70 scalers and
+    // adds more, so this is never validated against an enumeration.
+    string scaler_type = 7;
+    // Where this record's credentials come from. Never empty: a record that
+    // names no credentials would render an in-cluster object that authenticates
+    // nothing, so validation requires at least one.
+    repeated TriggerAuthenticationSource sources = 8;
+    // "pending", "applied", "conflict" or "error" -- the apply state of the
+    // in-cluster object, reported by the operator.
+    string status = 9;
+    optional string status_error = 10;
+    // Absent until the operator has reported. See the message's own comment:
+    // absence is Unknown, and present-but-empty is not the same thing.
+    optional TriggerAuthenticationResolutionReport resolution = 11;
+    optional string created_by = 12;
+    google.protobuf.Timestamp created_at = 13;
+    google.protobuf.Timestamp updated_at = 14;
+}
+
+message CreateTriggerAuthenticationRequest {
+    string cluster_id = 1;
+    string display_name = 2;
+    string namespace = 3;
+    string scaler_type = 4;
+    repeated TriggerAuthenticationSource sources = 5;
+}
+
+// UpdateTriggerAuthenticationRequest carries the whole editable surface of a
+// record. Everything a workload rule's reference depends on is absent from it
+// by design -- see namespace and scaler_type below.
+message UpdateTriggerAuthenticationRequest {
+    string id = 1;
+    // Free text. A rename is a pure metadata edit: object_name is untouched, so
+    // nothing in the cluster changes and no already-applied ScaledObject is left
+    // naming an object that no longer exists.
+    string display_name = 2;
+    // Whole-list replace: send every source the record should end up with.
+    // Omitting a kind removes it. Removing the last one is refused -- that is a
+    // delete, and deletes go through DeleteTriggerAuthentication so the
+    // reference check runs.
+    repeated TriggerAuthenticationSource sources = 3;
+    // Frozen at creation and rejected here. These two are present only so an
+    // attempt to change them is refused with the field named, rather than
+    // silently ignored: a caller that believed it moved a record to another
+    // namespace and was quietly told nothing is worse off than one that got an
+    // error. Send them matching the stored values, or omit them.
+    optional string namespace = 4;
+    optional string scaler_type = 5;
+}
+
+message GetTriggerAuthenticationRequest {
+    string id = 1;
+}
+
+message ListTriggerAuthenticationsRequest {
+    string cluster_id = 1;
+    // Filter to records usable by this scaler type.
+    optional string scaler_type = 2;
+    // Filter to records in this namespace.
+    optional string namespace = 3;
+    // Defaults to 50, capped at 200.
+    int32 page_size = 4;
+    // Opaque; echo next_page_token from the previous response.
+    string page_token = 5;
+}
+
+message ListTriggerAuthenticationsResponse {
+    repeated TriggerAuthentication trigger_authentications = 1;
+    // Empty when there is no further page.
+    string next_page_token = 2;
+    // Total matching records, ignoring pagination.
+    int64 total_size = 3;
+}
+
+message DeleteTriggerAuthenticationRequest {
+    string id = 1;
+}
+
+// TriggerAuthenticationReference is one workload rule that names a record.
+//
+// It carries rule identity and the trigger that names the record, and nothing
+// about credentials -- there is no Secret name and no key here, because a
+// reference is not a credential.
+message TriggerAuthenticationReference {
+    string workload_rule_id = 1;
+    string namespace = 2;
+    string kind = 3;
+    string name = 4;
+    // Which trigger inside the rule names the record. A rule may have several
+    // triggers and only one of them reference this record.
+    string trigger_name = 5;
+    string trigger_type = 6;
+}
+
+message ListTriggerAuthenticationReferencesRequest {
+    string id = 1;
+}
+
+// ListTriggerAuthenticationReferencesResponse answers "what would refuse to let
+// me delete this".
+//
+// It exists so the delete confirmation can name the rules the user has to
+// change first, as a list they can act on, instead of making them attempt the
+// delete and read the refusal. The refusal itself remains authoritative and is
+// enforced server-side regardless of whether anything read this first.
+message ListTriggerAuthenticationReferencesResponse {
+    repeated TriggerAuthenticationReference references = 1;
+}
+
+service TriggerAuthenticationService {
+    rpc CreateTriggerAuthentication(CreateTriggerAuthenticationRequest) returns (TriggerAuthentication);
+    rpc UpdateTriggerAuthentication(UpdateTriggerAuthenticationRequest) returns (TriggerAuthentication);
+    rpc GetTriggerAuthentication(GetTriggerAuthenticationRequest) returns (TriggerAuthentication);
+    rpc ListTriggerAuthentications(ListTriggerAuthenticationsRequest) returns (ListTriggerAuthenticationsResponse);
+    rpc DeleteTriggerAuthentication(DeleteTriggerAuthenticationRequest) returns (google.protobuf.Empty);
+    rpc ListTriggerAuthenticationReferences(ListTriggerAuthenticationReferencesRequest) returns (ListTriggerAuthenticationReferencesResponse);
+}

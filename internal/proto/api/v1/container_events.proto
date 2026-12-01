@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package api.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/devzero-inc/services/dakr/gen/api/v1;gen";
+option java_multiple_files = true;
+option java_package = "gen.api.v1";
+
+message ContainerOOMEvent {
+  string cluster_id = 1;
+  string namespace = 2;
+  string workload_name = 3;
+  string workload_kind = 4;
+  string pod_name = 5;
+  string container_name = 6;
+  int64 memory_usage_bytes = 7;
+  int64 memory_request_bytes = 8;
+  int64 memory_limit_bytes = 9;
+  int32 restart_count = 10;
+  int32 exit_code = 11;
+  google.protobuf.Timestamp timestamp = 12;
+}
+
+message ContainerCrashLoopEvent {
+  string cluster_id = 1;
+  string namespace = 2;
+  string workload_name = 3;
+  string workload_kind = 4;
+  string pod_name = 5;
+  string container_name = 6;
+  int32 restart_count = 7;
+  string last_termination_reason = 8;
+  int32 exit_code = 9;
+  bool is_oom_related = 10;
+  google.protobuf.Timestamp timestamp = 11;
+}
+
+message ContainerStartupLifecycle {
+  string cluster_id = 1;
+  string namespace = 2;
+  string workload_name = 3;
+  string workload_kind = 4;
+  string pod_name = 5;
+  string container_name = 6;
+  int32 restart_count = 7;
+  google.protobuf.Timestamp pending_at = 8;
+  google.protobuf.Timestamp container_creating_at = 9;
+  google.protobuf.Timestamp running_at = 10;
+  google.protobuf.Timestamp ready_at = 11;
+  int64 time_to_running_ms = 12;
+  int64 time_to_ready_ms = 13;
+  bool is_restart = 14;
+  google.protobuf.Timestamp timestamp = 15;
+}
+
+message ContainerCPUThrottleEvent {
+  string cluster_id = 1;
+  string namespace = 2;
+  string workload_name = 3;
+  string workload_kind = 4;
+  string pod_name = 5;
+  string container_name = 6;
+  int64 cpu_usage_millicores = 7;
+  int64 cpu_request_millicores = 8;
+  int64 cpu_limit_millicores = 9;
+  double throttled_fraction = 10;
+  google.protobuf.Timestamp timestamp = 11;
+}

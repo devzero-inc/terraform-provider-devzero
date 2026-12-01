@@ -1,0 +1,621 @@
+syntax = "proto3";
+
+package api.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+// AwsDataExportObject is shared with the trezr-facing service: the UI lists
+// exactly the parquet files the operator reported.
+import "api/v1/cost_collection.proto";
+import "api/v1/common.proto";
+
+option go_package = "github.com/devzero-inc/services/dakr/gen/api/v1;gen";
+
+// CostInsightsService provides APIs for viewing cloud commitment data
+// collected by trezr operators (RIs, Savings Plans, utilization).
+service CostInsightsService {
+  rpc GetClusterCommitments(GetClusterCommitmentsRequest) returns (GetClusterCommitmentsResponse);
+  rpc GetInstanceTypeDiscountRates(GetInstanceTypeDiscountRatesRequest) returns (GetInstanceTypeDiscountRatesResponse);
+  rpc TriggerCostCollection(TriggerCostCollectionRequest) returns (TriggerCostCollectionResponse);
+
+  // ── CUR 2.0 node billing ──
+  // ListDataExports returns the AWS Data Exports trezr discovered for the
+  // cluster's account, which one is selected, and the last ingest run.
+  rpc ListDataExports(ListDataExportsRequest) returns (ListDataExportsResponse);
+  // SelectDataExport picks the export trezr should download for this cluster,
+  // optionally narrowed to one parquet object of it. Selecting a different
+  // export or object resets the ingest checkpoints.
+  rpc SelectDataExport(SelectDataExportRequest) returns (SelectDataExportResponse);
+  // GetNodeBillingSummary aggregates the CUR line items for a period per node:
+  // billed cost, on-demand equivalent, savings, hours by coverage and the
+  // commitments (RIs / savings plans) that covered them.
+  rpc GetNodeBillingSummary(GetNodeBillingSummaryRequest) returns (GetNodeBillingSummaryResponse);
+  // GetNodeDailyCostBreakdown returns a cluster's node cost per UTC day, cut
+  // by node pool, instance type and capacity type. It is the data behind the
+  // Node analysis Cost analysis tab, which compares two windows of days to
+  // explain what made node cost go up or down.
+  rpc GetNodeDailyCostBreakdown(GetNodeDailyCostBreakdownRequest) returns (GetNodeDailyCostBreakdownResponse);
+  // GetWorkloadDailyResources returns the CPU and memory all of a cluster's
+  // workloads requested and used, per UTC day. It is the daily chart of the
+  // Cost & Resources Workload Comparison tab.
+  rpc GetWorkloadDailyResources(GetWorkloadDailyResourcesRequest) returns (GetWorkloadDailyResourcesResponse);
+  // GetWorkloadResourceComparison returns, for every workload, its average
+  // pods and CPU and memory requested and used over a Before window and an
+  // After window. The Workload Comparison tab splits the change between them
+  // into new and removed workloads, more or fewer pods, and higher or lower
+  // requests per pod.
+  rpc GetWorkloadResourceComparison(GetWorkloadResourceComparisonRequest) returns (GetWorkloadResourceComparisonResponse);
+}
+
+// WorkloadResources is what one workload, or all of them, ran on average over
+// a stretch of time. Each figure is averaged over every minute of the stretch,
+// so a minute nothing ran counts as zero: a workload that ran half the day at
+// 4 cores averages 2.
+message WorkloadResources {
+  // Pods running, on average.
+  double pods = 1;
+  double cpu_request_cores = 2;
+  double cpu_usage_cores = 3;
+  double memory_request_bytes = 4;
+  double memory_usage_bytes = 5;
+}
+
+message GetWorkloadDailyResourcesRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  // The window, cut into UTC days. The first and last day are averaged over
+  // the part of the day inside it. At most 93 days long.
+  google.protobuf.Timestamp start_time = 3;
+  google.protobuf.Timestamp end_time = 4;
+  // Only these workloads, summed. Empty reads every workload in the cluster.
+  // At most 20, each with a name.
+  repeated WorkloadKey workloads = 5;
+  // Only the workloads this matches, summed. Unset reads every workload.
+  // Applies on top of workloads.
+  WorkloadFilter filter = 6;
+  // The windows filter.causes and filter.conditions compare. Required when it
+  // has either, and read for nothing else.
+  google.protobuf.Timestamp before_start = 7;
+  google.protobuf.Timestamp before_end = 8;
+  google.protobuf.Timestamp after_start = 9;
+  google.protobuf.Timestamp after_end = 10;
+}
+
+// WorkloadPolicyState is whether a policy or rule manages a workload now.
+enum WorkloadPolicyState {
+  WORKLOAD_POLICY_STATE_UNSPECIFIED = 0;
+  // A legacy workload policy targets it, or an enabled v2 workload rule
+  // covers it.
+  WORKLOAD_POLICY_STATE_MANAGED = 1;
+  // Neither: its requests only change by hand.
+  WORKLOAD_POLICY_STATE_UNMANAGED = 2;
+}
+
+// WorkloadComparisonResource is the request a change cause is read for.
+enum WorkloadComparisonResource {
+  WORKLOAD_COMPARISON_RESOURCE_UNSPECIFIED = 0;
+  WORKLOAD_COMPARISON_RESOURCE_CPU = 1;
+  WORKLOAD_COMPARISON_RESOURCE_MEMORY = 2;
+}
+
+// WorkloadFilter narrows the Workload Comparison reads the way the tab's
+// filter bar does. Values of one field match any of them; every field that
+// is set must match. Each workload is matched alone, before any fold, so a
+// folded row sums only the runs that match.
+message WorkloadFilter {
+  // At most 1000 each.
+  repeated string namespaces = 1;
+  repeated string kinds = 2;
+  repeated WorkloadPolicyState policies = 3;
+  // Matched, ignoring case, inside "namespace/name". At most 256 bytes.
+  string search = 4;
+  // Workloads with a part of at least half a millicore, or 1 MiB, in any of
+  // these causes of their change in resource's request between the Before
+  // and After windows.
+  repeated WorkloadChangeCause causes = 5;
+  // Required with causes or conditions.
+  WorkloadComparisonResource resource = 6;
+  // Workloads whose figures between the Before and After windows pass every
+  // one of these. At most 20.
+  repeated WorkloadValueCondition conditions = 7;
+}
+
+// WorkloadComparisonColumn is a figure of a workload in the Workload
+// Comparison table.
+enum WorkloadComparisonColumn {
+  WORKLOAD_COMPARISON_COLUMN_UNSPECIFIED = 0;
+  // Average pods running.
+  WORKLOAD_COMPARISON_COLUMN_PODS_BEFORE = 1;
+  WORKLOAD_COMPARISON_COLUMN_PODS_AFTER = 2;
+  // Average used of the resource, and after - before.
+  WORKLOAD_COMPARISON_COLUMN_USAGE_BEFORE = 3;
+  WORKLOAD_COMPARISON_COLUMN_USAGE_AFTER = 4;
+  WORKLOAD_COMPARISON_COLUMN_USAGE_CHANGE = 5;
+  // Average requested of the resource, and after - before.
+  WORKLOAD_COMPARISON_COLUMN_REQUEST_BEFORE = 6;
+  WORKLOAD_COMPARISON_COLUMN_REQUEST_AFTER = 7;
+  WORKLOAD_COMPARISON_COLUMN_REQUEST_CHANGE = 8;
+  // Used / requested, and after - before. A workload requesting less than
+  // half a millicore, or 1 MiB, has no efficiency, and passes no condition
+  // on it.
+  WORKLOAD_COMPARISON_COLUMN_EFFICIENCY_BEFORE = 9;
+  WORKLOAD_COMPARISON_COLUMN_EFFICIENCY_AFTER = 10;
+  WORKLOAD_COMPARISON_COLUMN_EFFICIENCY_CHANGE = 11;
+}
+
+// WorkloadValueCondition keeps the workloads whose column is above, or
+// below, a threshold.
+message WorkloadValueCondition {
+  WorkloadComparisonColumn column = 1;
+  // True keeps the workloads above the threshold, false the ones below it.
+  bool greater = 2;
+  // Pods; cores or bytes of the filter's resource; or an efficiency as a
+  // fraction, 0.5 for 50%.
+  double threshold = 3;
+}
+
+// WorkloadKey names one workload the way the comparison matches it: by kind,
+// namespace and name.
+message WorkloadKey {
+  // Empty matches every kind of that namespace and name.
+  string kind = 1;
+  string namespace = 2;
+  string name = 3;
+}
+
+// WorkloadDailyResourcesRow is one UTC day of the workloads asked for.
+message WorkloadDailyResourcesRow {
+  // UTC midnight that starts the day.
+  google.protobuf.Timestamp day = 1;
+  // Summed over the workloads asked for, or every workload.
+  WorkloadResources resources = 2;
+}
+
+message GetWorkloadDailyResourcesResponse {
+  // Sorted by day. Days with no workload data are left out.
+  repeated WorkloadDailyResourcesRow rows = 1;
+}
+
+message GetWorkloadResourceComparisonRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  // The Before window. Each window is at most 93 days long.
+  google.protobuf.Timestamp before_start = 3;
+  google.protobuf.Timestamp before_end = 4;
+  // The After window. It may overlap the Before window.
+  google.protobuf.Timestamp after_start = 5;
+  google.protobuf.Timestamp after_end = 6;
+  // Return at most this many workloads per resource: the ones whose CPU
+  // request changed most, and the ones whose memory request changed most. A
+  // workload in both lists is returned once, so rows holds at most twice
+  // this many. The workloads left out are summed in rest_cpu and
+  // rest_memory. Zero returns every workload. The server lowers a limit
+  // above 5000 to 5000.
+  int32 limit = 7;
+  // Sum the Jobs and bare Pods that are no longer in the cluster and ran in
+  // only one window: one row per namespace and kind for the runs only in the
+  // Before window, and one for the runs only in the After window. Each run of
+  // a Job that no CronJob owns is its own workload, so a cluster that runs
+  // many has tens of thousands of them. Such a row is all new or all removed,
+  // so its change splits into causes as its runs do. A run in both windows
+  // keeps its own row. The fold happens before the limit.
+  bool fold_ended_runs = 8;
+  // Only these workloads, matched as GetWorkloadDailyResources matches them.
+  // At most 20, each with a name. Empty reads every workload. The match
+  // happens before the fold and the limit, so a workload asked for is
+  // returned even when the limit would leave it out.
+  repeated WorkloadKey workloads = 9;
+  // Only the workloads this matches. Applied with workloads, before the fold
+  // and the limit, so total_workloads and the rest count only those.
+  WorkloadFilter filter = 10;
+}
+
+// WorkloadResourceComparisonRow is one workload in both windows. A workload is
+// matched by kind, namespace and name, so one deleted and created again under
+// the same name stays one row.
+message WorkloadResourceComparisonRow {
+  string kind = 1;
+  string namespace = 2;
+  string name = 3;
+  // Zero in a window the workload did not run in.
+  WorkloadResources before = 4;
+  WorkloadResources after = 5;
+  // Whether a legacy workload policy or a v2 workload rule manages the
+  // workload now. A removed workload can still have a v2 rule but never a
+  // legacy policy, since legacy targets match the live workload's labels.
+  OptimizationStatus optimization_status = 6;
+  // The live workload's uid, or empty when no workload of that kind,
+  // namespace and name runs in the cluster now.
+  string uid = 7;
+  // How many workloads the row sums when fold_ended_runs folded them: the
+  // Jobs, or the bare Pods, of the namespace that are no longer in the
+  // cluster and ran only in the Before window, or only in the After window.
+  // Such a row has no name, no uid and no optimization_status. Zero for a row
+  // that is one workload.
+  int32 folded_workloads = 8;
+  // How many of the folded workloads request at least half a millicore of
+  // CPU, or at least 1 MiB of memory: the ones behind the row's change in
+  // that request, as each would count if it were a row of its own.
+  int32 folded_cpu_request_workloads = 9;
+  int32 folded_memory_request_workloads = 10;
+}
+
+// WorkloadChangeCause is what a part of a workload's change in request
+// belongs to. A workload with no pods before is new and one with no pods
+// after is removed. Any other splits into a pods part, the change in pods at
+// the request per pod before, and a request part, the pods after at the
+// change in request per pod.
+enum WorkloadChangeCause {
+  WORKLOAD_CHANGE_CAUSE_UNSPECIFIED = 0;
+  WORKLOAD_CHANGE_CAUSE_NEW = 1;
+  WORKLOAD_CHANGE_CAUSE_MORE_PODS = 2;
+  WORKLOAD_CHANGE_CAUSE_HIGHER_REQUEST = 3;
+  WORKLOAD_CHANGE_CAUSE_FEWER_PODS = 4;
+  WORKLOAD_CHANGE_CAUSE_LOWER_REQUEST = 5;
+  WORKLOAD_CHANGE_CAUSE_REMOVED = 6;
+}
+
+// WorkloadCauseAmount is one cause's share of the change of the workloads
+// left out of a comparison.
+message WorkloadCauseAmount {
+  WorkloadChangeCause cause = 1;
+  // Cores or bytes, summed over the workloads left out. Negative for a drop.
+  double amount = 2;
+  // How many of them have a part in this cause of at least half a millicore
+  // or 1 MiB.
+  int32 workloads = 3;
+}
+
+// WorkloadComparisonRest sums, for CPU or for memory, the workloads a limit
+// left out of rows, so the totals and the waterfall still count every one.
+message WorkloadComparisonRest {
+  // Cores or bytes, summed over the workloads left out.
+  double request_before = 1;
+  double request_after = 2;
+  double usage_before = 3;
+  double usage_after = 4;
+  // One entry per cause that is not UNSPECIFIED.
+  repeated WorkloadCauseAmount causes = 5;
+}
+
+message GetWorkloadResourceComparisonResponse {
+  // Sorted by namespace, kind and name. Every workload that ran in either
+  // window when the request has no limit, otherwise the biggest changes: at
+  // most twice the limit.
+  repeated WorkloadResourceComparisonRow rows = 1;
+  // How many workloads ran in either window, in rows or not. A folded row
+  // counts as one.
+  int32 total_workloads = 2;
+  // The workloads the limit left out. Unset when rows holds every workload.
+  // A folded row left out counts each workload it sums in its causes.
+  WorkloadComparisonRest rest_cpu = 3;
+  WorkloadComparisonRest rest_memory = 4;
+}
+
+message GetNodeDailyCostBreakdownRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  // The window, cut into UTC days. The first and last day hold only the part
+  // of the day inside it. At most 93 days long.
+  google.protobuf.Timestamp start_time = 3;
+  google.protobuf.Timestamp end_time = 4;
+}
+
+// NodeDailyCostRow is one UTC day of one (node pool, instance type, capacity
+// type) group of nodes.
+message NodeDailyCostRow {
+  // UTC midnight that starts the day.
+  google.protobuf.Timestamp day = 1;
+  // The node pool the nodes were in during the day, as recorded each hour.
+  // Empty when nothing resolved it.
+  string node_group_name = 2;
+  // The instance type, for example m5.large. Empty when unknown.
+  string instance_type = 3;
+  // How the nodes were bought, as recorded on the node: on-demand, spot,
+  // reserved, or empty.
+  string capacity_type = 4;
+  // Hours the group's nodes ran inside the day, summed over nodes. Two nodes
+  // running all day is 48.
+  double node_hours = 5;
+  // What the group cost inside the day, in dollars. Same cost rule as the
+  // cluster's daily spend chart: the billed figure where the cloud bill has
+  // priced the hour, the estimate otherwise.
+  double cost = 6;
+  // Distinct nodes seen in the group during the day.
+  uint32 node_count = 7;
+  // What the pods on the group's nodes requested, and what the nodes could
+  // hold, summed over the day's node-hours: two 4-core nodes running all day
+  // hold 192 core-hours. Requested over capacity is how full the group was.
+  double cpu_request_core_hours = 8;
+  double cpu_capacity_core_hours = 9;
+  double memory_request_byte_hours = 10;
+  double memory_capacity_byte_hours = 11;
+}
+
+message GetNodeDailyCostBreakdownResponse {
+  // Sorted by day, then node pool, instance type and capacity type. Bounded:
+  // one row per group per day, and the window is at most 93 days.
+  repeated NodeDailyCostRow rows = 1;
+}
+
+message GetClusterCommitmentsRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+}
+
+message GetClusterCommitmentsResponse {
+  string cluster_id = 1;
+  string access_tier = 2;
+  google.protobuf.Timestamp last_collected_at = 3;
+
+  repeated ReservedInstanceSummary reserved_instances = 4;
+  repeated SavingsPlanSummary savings_plans = 5;
+
+  CommitmentUtilization ri_utilization = 6;
+  CommitmentUtilization sp_utilization = 7;
+}
+
+message ReservedInstanceSummary {
+  string reservation_id = 1;
+  string instance_type = 2;
+  int32 instance_count = 3;
+  string state = 4;
+  string offering_class = 5;
+  string offering_type = 6;
+  string scope = 7;
+  google.protobuf.Timestamp start = 8;
+  google.protobuf.Timestamp end = 9;
+  google.type.Money fixed_price = 10;
+  google.type.Money usage_price = 11;
+  string currency_code = 12;
+  int32 duration = 13;
+  google.type.Money effective_hourly_price = 14;
+}
+
+message SavingsPlanSummary {
+  string savings_plan_id = 1;
+  string savings_plan_type = 2;
+  string payment_option = 3;
+  google.type.Money commitment = 4;
+  string state = 5;
+  string ec2_instance_family = 6;
+  string region = 7;
+  google.protobuf.Timestamp start = 8;
+  google.protobuf.Timestamp end = 9;
+  google.type.Money upfront_payment = 10;
+  google.type.Money recurring_payment = 11;
+  string currency = 12;
+}
+
+message CommitmentUtilization {
+  string utilization_percentage = 1;
+  google.type.Money on_demand_cost_equivalent = 2;
+  google.type.Money net_savings = 3;
+  string suggested_discount_percentage = 4;
+}
+
+message GetInstanceTypeDiscountRatesRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+}
+
+message GetInstanceTypeDiscountRatesResponse {
+  repeated InstanceTypeDiscount discounts = 1;
+}
+
+message InstanceTypeDiscount {
+  string instance_type = 1;
+  string discount_percentage = 2;
+  google.type.Money amortized_cost = 3;
+  google.type.Money on_demand_cost = 4;
+}
+
+message TriggerCostCollectionRequest {
+  string team_id    = 1;
+  // cluster_id is the cluster whose trezr is asked to collect; the caller's
+  // team must have access to it.
+  string cluster_id = 2;
+}
+
+message TriggerCostCollectionResponse {
+  // enqueued_at is the time dakr recorded the collection request. Nothing is
+  // enqueued: the cluster's trezr collects on its next heartbeat.
+  google.protobuf.Timestamp enqueued_at = 1;
+}
+
+// ── CUR 2.0 node billing ──
+
+message ListDataExportsRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+}
+
+message ListDataExportsResponse {
+  repeated DataExportOption exports = 1;
+  // When trezr last reported the export list; unset if it never has.
+  google.protobuf.Timestamp discovered_at = 2;
+  // Set when trezr could not list exports (missing IAM permission).
+  string discovery_error = 3;
+  // The currently selected export, if any.
+  CurExportSelection selection = 4;
+}
+
+message DataExportOption {
+  string export_arn = 1;
+  string name = 2;
+  string description = 3;
+  string s3_bucket = 4;
+  string s3_prefix = 5;
+  string s3_region = 6;
+  string format = 7;
+  string compression = 8;
+  string overwrite = 9;
+  string time_granularity = 10;
+  bool compatible = 11;
+  repeated string missing_columns = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp last_refreshed_at = 14;
+  string last_refresh_status = 15;
+  // The parquet files trezr last saw under this export's prefix, newest first.
+  repeated AwsDataExportObject objects = 16;
+  // Non-empty when trezr could not list the export's bucket (usually a missing
+  // s3:ListBucket permission), which is why objects is empty.
+  string objects_error = 17;
+  // True when the export holds more parquet files than objects carries.
+  bool objects_truncated = 18;
+  // "aws", "gcp" or "azure". On a GCP option export_arn is
+  // "bigquery://<project>.<dataset>.<table>", the s3_* and parquet fields are
+  // empty and gcp carries the BigQuery details. On an Azure option export_arn
+  // is the export's resource id and azure carries the storage details.
+  string provider = 19;
+  GcpBillingExport gcp = 20;
+  AzureCostExport azure = 21;
+}
+
+message CurExportSelection {
+  string export_arn = 1;
+  string export_name = 2;
+  string s3_bucket = 3;
+  string s3_prefix = 4;
+  string s3_region = 5;
+  string selected_by = 6;
+  google.protobuf.Timestamp selected_at = 7;
+  // Legacy compatibility field; current selections report Unix epoch because
+  // the entire export is processed irrespective of selection time.
+  google.protobuf.Timestamp processing_started_at = 8;
+  CurIngestRunStatus last_run = 9;
+  // When set, trezr reads only this parquet object of the export. Empty means
+  // every file in the export, which is the default.
+  string object_key = 10;
+  // "aws", "gcp" or "azure". A GCP selection fills the bq_* fields instead of
+  // s3_*, an Azure selection the az_* fields.
+  string provider = 11;
+  string bq_project = 12;
+  string bq_dataset = 13;
+  string bq_table = 14;
+  string bq_location = 15;
+  string bq_cud_table = 16;
+  string az_storage_account = 17;
+  string az_container = 18;
+  string az_root_folder_path = 19;
+}
+
+message CurIngestRunStatus {
+  google.protobuf.Timestamp started_at = 1;
+  google.protobuf.Timestamp finished_at = 2;
+  // "success" | "error" | "skipped"
+  string status = 3;
+  string error = 4;
+  int64 rows_scanned = 5;
+  int64 rows_matched = 6;
+  int64 instances_requested = 7;
+  int64 instances_matched = 8;
+  repeated string billing_periods = 9;
+}
+
+message SelectDataExportRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  // Empty clears the selection.
+  string export_arn = 3;
+  // Optional: read only this parquet object of the export. Must be one of the
+  // objects trezr reported for export_arn. Empty means every file in the
+  // export, so clearing a file selection is sending this empty.
+  string object_key = 4;
+}
+
+message SelectDataExportResponse {
+  CurExportSelection selection = 1;
+}
+
+message GetNodeBillingSummaryRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  google.protobuf.Timestamp start_time = 3;
+  google.protobuf.Timestamp end_time = 4;
+}
+
+message GetNodeBillingSummaryResponse {
+  // False when the cluster has no CUR rows in the period; the UI keeps the
+  // estimate-based columns in that case.
+  bool has_data = 1;
+  // Latest usage hour ingested for the cluster, so the UI can show how far
+  // behind the billing data runs.
+  google.protobuf.Timestamp latest_usage_hour = 2;
+  NodeBillingTotals totals = 3;
+  repeated NodeBillingSummary nodes = 4;
+}
+
+message NodeBillingTotals {
+  google.type.Money billed_cost = 1;
+  google.type.Money on_demand_cost = 2;
+  google.type.Money savings = 3;
+  // 0-100. savings / on_demand_cost.
+  double savings_percentage = 4;
+  CoverageHours hours = 5;
+  // One entry per kind ("reserved_instance", "savings_plan"), both present
+  // whenever has_data, zeros included. Summed from the hourly node table, so
+  // the figures cover the same node-hours as `hours` and the coverage card.
+  // commitment_arn / commitment_id are empty: a kind's total names no plan;
+  // NodeBillingSummary.commitments does.
+  repeated CommitmentCoverage commitments = 6;
+  // Sum of NodeBillingSummary.unbilled_hours over nodes.
+  double unbilled_hours = 7;
+}
+
+// CoverageHours splits usage hours by how they were billed. Fractional hours
+// are possible because a savings plan may cover part of an hour.
+message CoverageHours {
+  double on_demand = 1;
+  double spot = 2;
+  double reserved_instance = 3;
+  double savings_plan = 4;
+  double total = 5;
+}
+
+message NodeBillingSummary {
+  string node_id = 1;
+  string node_name = 2;
+  string instance_id = 3;
+  string instance_type = 4;
+  google.type.Money billed_cost = 5;
+  google.type.Money on_demand_cost = 6;
+  google.type.Money savings = 7;
+  double savings_percentage = 8;
+  CoverageHours hours = 9;
+  repeated CommitmentCoverage commitments = 10;
+  google.protobuf.Timestamp first_hour = 11;
+  google.protobuf.Timestamp last_hour = 12;
+  // Hours the metrics pipeline saw the node running that CUR has no row for,
+  // in the same period. Not in `hours`: those are what AWS billed, this is
+  // what it has not billed yet (the daily export has not reached them). A
+  // commitment can only be credited by CUR, so these are on-demand (or spot,
+  // for a spot node) until it does.
+  double unbilled_hours = 13;
+  // What this node's Reserved Instance hours and its Savings Plan hours cost
+  // and would have cost at list, one entry per kind that billed anything,
+  // from the hourly node table. No ARN: `commitments` above is the per-plan
+  // breakdown from the raw line items and names the plans. These sum to
+  // NodeBillingTotals.commitments, and are what the node's cost hover card
+  // divides savings by, so a node and the Commitments panel quote one
+  // percentage for one saving.
+  repeated CommitmentCoverage commitment_kinds = 14;
+}
+
+// CommitmentCoverage is one RI or savings plan that billed some of the hours.
+message CommitmentCoverage {
+  // Full ARN from CUR.
+  string commitment_arn = 1;
+  // Short id (last ARN segment) matching ReservedInstanceSummary.reservation_id
+  // / SavingsPlanSummary.savings_plan_id so the UI can deep-link.
+  string commitment_id = 2;
+  // "reserved_instance" | "savings_plan"
+  string kind = 3;
+  // ComputeSavingsPlans | EC2InstanceSavingsPlans for savings plans.
+  string sp_offering_type = 4;
+  double hours = 5;
+  google.type.Money billed_cost = 6;
+  google.type.Money on_demand_cost = 7;
+  google.type.Money savings = 8;
+  double savings_percentage = 9;
+}

@@ -40,6 +40,15 @@ service ClusterService {
 
   // GetClusterInfoByName retrieves full info of the first active cluster matching the given team and name
   rpc GetClusterInfoByName(GetClusterInfoByNameRequest) returns (GetClusterInfoByNameResponse);
+
+  // GetClustersCurrentState returns identity plus the latest observed resource snapshot per
+  // cluster. Nothing in the response depends on a time range.
+  rpc GetClustersCurrentState(GetClustersCurrentStateRequest) returns (GetClustersCurrentStateResponse);
+
+  // GetTeamTimeSeries returns fleet-level points over [start_time, end_time).
+  rpc GetTeamTimeSeries(GetTeamTimeSeriesRequest) returns (GetTeamTimeSeriesResponse);
+
+  rpc GetClustersPeriodDeltas(GetClustersPeriodDeltasRequest) returns (GetClustersPeriodDeltasResponse);
 }
 
 // GetClustersBasicInfoRequest is used to fetch basic cluster information for all clusters in a team
@@ -60,7 +69,8 @@ message GetClusterBasicInfoRequest {
 }
 
 // GetClusterBasicInfoResponse contains basic information for a single cluster
-// (id, name, displayName/custom_name, cloudProvider, isDisconnected). Mirrors a single
+// (id, name, displayName/custom_name, cloudProvider, region, kubernetesVersion, isDisconnected).
+// Region is empty for a cluster with no region. Mirrors a single
 // entry from GetClustersBasicInfoResponse.clusters — operator versions are NOT included.
 message GetClusterBasicInfoResponse {
   Cluster cluster = 1;
@@ -110,12 +120,15 @@ message GetClustersDeltaMetricsResponse {
 message CreateClusterTokenRequest {
   string cluster_name = 1; // Name for the new cluster.
   string k8s_provider = 2; // Kubernetes provider (aws, azure, gcp, oci, other).
+  string kube_system_uid = 3; // UID of the cluster kube-system namespace. A live cluster in the caller team with this UID is re-attached instead of a new one created.
+  string cluster_id = 4; // Existing cluster to re-attach to. NotFound unless it is a live cluster in the caller team; never falls back to creating one.
 }
 
 // CreateClusterTokenResponse returns the authentication token and cluster ID
 message CreateClusterTokenResponse {
   string token = 1; // Authentication token for the cluster.
   string cluster_id = 2; // Unique identifier for the created cluster.
+  bool reattached = 3; // True when an existing cluster token was rotated instead of a cluster being created.
 }
 
 // Request for network dependency graph (workload-level aggregation)
@@ -269,4 +282,131 @@ message GetClusterInfoByNameRequest {
 // GetClusterInfoByNameResponse returns full cluster info
 message GetClusterInfoByNameResponse {
   Cluster cluster = 1;
+}
+
+message GetClustersCurrentStateRequest {
+  string team_id = 1;
+  bool include_disconnected = 2;
+}
+
+message GetClustersCurrentStateResponse {
+  repeated ClusterCurrentState clusters = 1;
+}
+
+message ClusterCurrentState {
+  string id = 1;
+  string name = 2;
+  string display_name = 3;
+  string cloud_provider = 4; // aws | azure | gcp | oci
+  string region = 5;
+  int64 created_at = 6; // Unix seconds; cluster row creation, not first heartbeat.
+  string kubernetes_version = 7;
+  repeated string tags = 8;
+  bool is_disconnected = 9;
+  string autoscaler_type = 10; // The cluster's autoscaler from its stored detection: karpenter | cluster_autoscaler | cast_ai | transitioning (two or more at once) | unmanaged (none observed). Empty until the first detection.
+  google.protobuf.Timestamp autoscaler_detected_at = 11; // When that detection ran: hourly while the cluster is connected; a disconnected cluster keeps its last. Unset until the first detection.
+
+  // Unset when the cluster is disconnected or its inventory holds no live node, whatever the
+  // usage minutes say: absent means no data, never zero.
+  optional ClusterResourceSnapshot snapshot = 20;
+}
+
+// ClusterResourceSnapshot: what exists now, plus the newest usable usage minute.
+message ClusterResourceSnapshot {
+  reserved 1, 4, 5, 7, 8; // Moved into usage.
+  reserved "observed_at", "cpu_requested_cores", "cpu_used_cores", "memory_requested_bytes", "memory_used_bytes";
+  // Live nodes now, from the node inventory (Postgres k8s_nodes, deleted_at IS NULL): the
+  // same rollup GetClusterNodeInventory totals, never a ClickHouse minute.
+  // The two halves of this message are bounded differently. node_info and the capacities
+  // below have no time bound of their own: they are the inventory as the collector last left
+  // it, bounded only by the cluster still counting as connected, which allows up to 60
+  // minutes without a heartbeat; a disconnected cluster, listed under include_disconnected,
+  // carries no snapshot at all. usage is bounded at 15 minutes. A cluster that went quiet 20
+  // minutes ago therefore shows its last known nodes and capacity with no usage: node_info is
+  // not evidence that the cluster is reporting now.
+  NodeInfo node_info = 2;
+  double cpu_capacity_cores = 3;
+  double memory_capacity_bytes = 6;
+  // GPUs on live nodes, from the node inventory: the node's nvidia.com/gpu capacity, as the
+  // scheduler counts them (a time-sliced GPU once per replica), or, for a node that advertises
+  // none, Karpenter's instance GPU count. 0 when none.
+  double gpu_capacity = 9;
+  // The newest ClickHouse minute at least two minutes old inside the freshness window. Unset
+  // when there is none: the page shows capacity and "no recent usage", never zeros.
+  optional ClusterUsageSnapshot usage = 10;
+}
+
+message ClusterUsageSnapshot {
+  google.protobuf.Timestamp observed_at = 1; // The minute the figures belong to.
+  // Nodes with a row in that minute. The minute and the inventory are minutes apart, so this is
+  // below node_info's total while the collector is still sending and above it after a scale-down;
+  // the page states either mismatch rather than showing the minute's fleet as the fleet.
+  int32 nodes_reporting = 2;
+  double cpu_requested_cores = 3;
+  double cpu_used_cores = 4;
+  double memory_requested_bytes = 5;
+  double memory_used_bytes = 6;
+  // GPUs (nvidia.com/gpu) requested by live pods in that minute, in gpu_capacity's units.
+  double gpu_requested = 7;
+  // Physical GPUs' worth busy in that minute, from DCGM utilisation, which MIG-partitioned GPUs
+  // do not report. Read against gpu_devices less gpu_devices_mig.
+  double gpu_used = 8;
+  // Physical GPUs that reported in that minute, each counted once whatever its MIG slices or
+  // time-sliced replicas. 0 when none did: gpu_used is then no reading, not idle.
+  double gpu_devices = 9;
+  // Physical GPUs in gpu_devices that are MIG-partitioned. DCGM reports no utilisation for them, so
+  // gpu_used leaves them out.
+  double gpu_devices_mig = 10;
+}
+
+message GetTeamTimeSeriesRequest {
+  string team_id = 1;
+  google.protobuf.Timestamp start_time = 2;
+  google.protobuf.Timestamp end_time = 3;
+  bool include_disconnected = 4;
+}
+
+message GetTeamTimeSeriesResponse {
+  repeated TeamTimeSeriesPoint points = 1; // Ascending by timestamp.
+}
+
+message TeamTimeSeriesPoint {
+  int64 timestamp = 1; // Unix seconds, bucket start.
+  int32 bucket_seconds = 2; // Width of this bucket; the edges of a long range use minute buckets.
+  double cpu_capacity_cores = 3;
+  double cpu_requested_cores = 4;
+  double cpu_used_cores = 5;
+  double money_cost = 6; // Cost incurred inside the bucket.
+}
+
+message GetClustersPeriodDeltasRequest {
+  string team_id = 1;
+  google.protobuf.Timestamp start_time = 2; // The current period. The previous period has the same length and ends at start_time.
+  google.protobuf.Timestamp end_time = 3;
+  bool include_disconnected = 4;
+}
+
+// Both sides of every pair are averages over the minutes of their period that carry data, so a
+// cluster that reported for part of a period reads its rate while it reported.
+message ClusterPeriodDelta {
+  string cluster_id = 1;
+  double money_cost_per_hour_current = 2;
+  double money_cost_per_hour_previous = 3;
+  double cpu_requested_cores_current = 4;
+  double cpu_requested_cores_previous = 5;
+  double memory_requested_bytes_current = 6;
+  double memory_requested_bytes_previous = 7;
+  int64 data_minutes_current = 8; // Minutes of the current period that carry data for this cluster. 0 when none did: the current side of every pair is then no reading, not 0.
+  int64 data_minutes_previous = 9; // The same for the previous period.
+}
+
+message GetClustersPeriodDeltasResponse {
+  repeated ClusterPeriodDelta clusters = 1;
+  double team_money_cost_current = 2;  // Sum over the current period, for the hero's delta.
+  double team_money_cost_previous = 3;
+  // The current period as measured: start_time and end_time on the minute, the end no later than
+  // the last settled minute. The previous period is as long and ends at current_start_time. Set on
+  // every answer; a start at or after the end means no part of the range could be measured.
+  google.protobuf.Timestamp current_start_time = 4;
+  google.protobuf.Timestamp current_end_time = 5;
 }
