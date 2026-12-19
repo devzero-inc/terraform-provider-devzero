@@ -35,6 +35,116 @@ service ContainerHealthService {
 
   rpc GetCronJobRunStats(GetCronJobRunStatsRequest)
     returns (GetCronJobRunStatsResponse);
+
+  // ListClusterHealthEvents returns the cluster-wide health event feed
+  // (OOMs, CrashLoops, optionally CPU throttles) as grouped rows or plain
+  // newest-first rows, plus density buckets and per-type counts for the same
+  // filtered set.
+  rpc ListClusterHealthEvents(ListClusterHealthEventsRequest)
+    returns (ListClusterHealthEventsResponse);
+}
+
+enum HealthEventKind {
+  HEALTH_EVENT_KIND_UNSPECIFIED = 0;
+  HEALTH_EVENT_KIND_OOM = 1;
+  HEALTH_EVENT_KIND_CRASHLOOP = 2;
+  HEALTH_EVENT_KIND_CPU_THROTTLE = 3;
+}
+
+enum HealthEventRowMode {
+  HEALTH_EVENT_ROW_MODE_GROUPED = 0;
+  HEALTH_EVENT_ROW_MODE_RAW = 1;
+}
+
+enum HealthEventGroupSort {
+  HEALTH_EVENT_GROUP_SORT_LATEST = 0;
+  HEALTH_EVENT_GROUP_SORT_MOST_REPEATS = 1;
+  HEALTH_EVENT_GROUP_SORT_FIRST_SEEN = 2;
+}
+
+enum HealthEventStatus {
+  HEALTH_EVENT_STATUS_UNSPECIFIED = 0;
+  HEALTH_EVENT_STATUS_ONGOING = 1;
+  HEALTH_EVENT_STATUS_RECOVERED = 2;
+}
+
+message HealthEventFilter {
+  repeated HealthEventKind kinds = 1; // empty = OOM + CRASHLOOP
+  repeated string namespaces = 2;
+  repeated string workload_names = 3;
+  repeated string pod_names = 4;
+  repeated string container_names = 5;
+  repeated int32 exit_codes = 6;
+  repeated string termination_reasons = 7;
+  // Case-insensitive substring over namespace, workload, pod, container, reason.
+  string search = 8;
+}
+
+message ListClusterHealthEventsRequest {
+  string team_id = 1;
+  string cluster_id = 2;
+  google.protobuf.Timestamp start_time = 3; // required
+  google.protobuf.Timestamp end_time = 4; // required
+  HealthEventFilter filter = 5;
+  HealthEventRowMode mode = 6;
+  repeated HealthEventStatus statuses = 7; // grouped only
+  int32 min_repeats = 8; // grouped only; <= 1 = off
+  HealthEventGroupSort sort = 9; // grouped only
+  int32 page_size = 10; // default 50, max 200
+  string page_token = 11;
+}
+
+message HealthEvent {
+  HealthEventKind kind = 1;
+  bool oom_related_crashloop = 2; // a folded crashloop (kind = OOM)
+  string namespace = 3;
+  string workload_name = 4;
+  string workload_kind = 5;
+  string pod_name = 6;
+  string container_name = 7;
+  google.protobuf.Timestamp timestamp = 8;
+  int32 exit_code = 9;
+  string termination_reason = 10;
+  int32 restart_count = 11;
+  int64 memory_usage_bytes = 12;
+  int64 memory_limit_bytes = 13;
+  int64 cpu_limit_millicores = 14;
+  double throttled_fraction = 15;
+}
+
+message HealthEventGroup {
+  HealthEventKind kind = 1;
+  string namespace = 2;
+  string workload_name = 3;
+  string workload_kind = 4;
+  string container_name = 5;
+  google.protobuf.Timestamp first_at = 6;
+  google.protobuf.Timestamp last_at = 7;
+  int32 event_count = 8;
+  bool crashlooping = 9; // OOM group containing folded crashloops
+  HealthEventStatus status = 10;
+  HealthEvent latest = 11; // detail of the group latest event
+  // The window ends in the past and this group last event is within the
+  // grouping gap of the window end, so the run may go on past the window.
+  // status stays RECOVERED; this flag refines it.
+  bool continues_after_window = 12;
+}
+
+message HealthEventTypeCounts {
+  int32 oom = 1;
+  int32 crashloop = 2; // excludes oom-related crashloops
+  int32 cpu_throttle = 3;
+  int32 affected_workloads = 4;
+}
+
+message ListClusterHealthEventsResponse {
+  repeated HealthEvent events = 1; // RAW mode
+  repeated HealthEventGroup groups = 2; // GROUPED mode
+  string next_page_token = 3; // empty = last page
+  int32 total_rows = 4; // events (RAW) or groups (GROUPED) matching
+  repeated EventDensityBucket buckets = 5; // same filtered set as the rows
+  HealthEventTypeCounts type_counts = 6;
+  int32 bucket_seconds = 7;
 }
 
 enum HealthSeverity {
@@ -88,6 +198,10 @@ message WorkloadHealthSummary {
   // and/or include_v2_optimization_status = true. Requires include_identity =
   // true as well, since the join is keyed by namespace/workload_kind/uid.
   optional OptimizationStatus optimization_status = 26;
+
+  // CrashLoop events excluding the ones flagged is_oom_related. Backs the
+  // CrashLoops column of the Workloads tab.
+  int32 non_oom_crashloop_event_count = 27;
 }
 
 // ContainerStartupStats carries the per-container breakdown of startup
@@ -129,8 +243,8 @@ message CronJobRunStats {
 
   // Counts over the window.
   int32 run_count = 2;     // Total Jobs observed
-  int32 success_count = 3; // Jobs with succeeded > 0 and CompletionTime set
-  int32 failure_count = 4; // Jobs with failed > 0 or exhausted backoff
+  int32 success_count = 3; // Jobs with succeeded > 0 that did not end with the Failed condition
+  int32 failure_count = 4; // Jobs that ended with the Failed condition
   int32 running_count = 5; // Jobs still active (CompletionTime unset)
 
   // Most recent run start time observed in the window.

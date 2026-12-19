@@ -127,6 +127,17 @@ service K8sRecommendationService {
     rpc ListNodePolicies(ListNodePoliciesRequest) returns (ListNodePoliciesResponse);
     rpc UpdateNodePolicy(UpdateNodePolicyRequest) returns (UpdateNodePolicyResponse);
     rpc DeleteNodePolicy(DeleteNodePolicyRequest) returns (DeleteNodePolicyResponse);
+    // ListNodePolicyVersions lists the saved versions of one node policy,
+    // newest first. Every change to a policy (create, edit, restore, the
+    // checkpoint label, delete) writes one version in the same transaction.
+    rpc ListNodePolicyVersions(ListNodePolicyVersionsRequest) returns (ListNodePolicyVersionsResponse);
+    // GetNodePolicyVersions returns up to two versions of one node policy in
+    // full, so the UI can show one or compare two.
+    rpc GetNodePolicyVersions(GetNodePolicyVersionsRequest) returns (GetNodePolicyVersionsResponse);
+    // RestoreNodePolicyVersion saves an earlier version as the current policy.
+    // It runs the same checks as UpdateNodePolicy and writes a new version
+    // that names the version it came from; history is never rewritten.
+    rpc RestoreNodePolicyVersion(RestoreNodePolicyVersionRequest) returns (RestoreNodePolicyVersionResponse);
     // UpsertNodePolicyOverrides replaces the whole scheduled-override set of one
     // node policy. Entries without id are created, with id are updated, and
     // live overrides missing from the request are deleted.
@@ -992,6 +1003,10 @@ message WorkloadPolicyTarget {
 
     repeated string cluster_ids = 31;
 
+    // Target namespaces by their own labels. namespace_selector above takes
+    // namespace names despite its type: its keys are ignored.
+    optional LabelSelector namespace_label_selector = 32;
+
     google.protobuf.Timestamp created_at = 51;
     google.protobuf.Timestamp updated_at = 52;
 }
@@ -1019,6 +1034,10 @@ message CreateWorkloadPolicyTargetRequest {
     repeated K8sObjectKind kind_filter_not_in = 20;     // Exclude specific workload kinds
 
     repeated string cluster_ids = 21;
+
+    // Target namespaces by their own labels. namespace_selector above takes
+    // namespace names despite its type: its keys are ignored.
+    optional LabelSelector namespace_label_selector = 22;
 }
 
 message CreateWorkloadPolicyTargetResponse {
@@ -1070,6 +1089,10 @@ message UpdateWorkloadPolicyTargetRequest {
     optional string policy_id = 21; // should only be set when target needs to be attached to diff policy
 
     repeated string cluster_ids = 31;
+
+    // Target namespaces by their own labels. namespace_selector above takes
+    // namespace names despite its type: its keys are ignored.
+    optional LabelSelector namespace_label_selector = 32;
 }
 
 message UpdateWorkloadPolicyTargetResponse {
@@ -1135,6 +1158,10 @@ message PreviewWorkloadPolicyTargetMatchesRequest {
     optional RegexPattern namespace_pattern = 10;     // Target namespaces by name pattern
     repeated string workload_names_not_in = 11;       // Exclude specific workload names
     repeated K8sObjectKind kind_filter_not_in = 12;   // Exclude specific workload kinds
+
+    // Target namespaces by their own labels. namespace_selector above takes
+    // namespace names despite its type: its keys are ignored.
+    optional LabelSelector namespace_label_selector = 13;
 }
 
 message PreviewWorkloadPolicyTargetMatchesResponse {
@@ -1165,6 +1192,10 @@ message GetPreviewWorkloadPolicyTargetRecommendationsRequest {
     // competing target exists for the same workload. When absent, collision
     // detection is skipped and collisions_by_workload_uid is empty.
     optional int32 priority = 32;
+
+    // Target namespaces by their own labels. namespace_selector above takes
+    // namespace names despite its type: its keys are ignored.
+    optional LabelSelector namespace_label_selector = 33;
 }
 
 message WorkloadCollisionInfo {
@@ -1384,6 +1415,11 @@ message BalanceGetRecommendationsRequest {
         // StatusReport.startup_boost_events.
         StartupBoostEventReport startup_boost_event_report = 39;
 
+        // How the operator reads KEDA Secrets, and the health of the
+        // DevZero-managed ScaledObjects. A full sync, never acknowledged. The
+        // v1 twin of StatusReport.keda_status.
+        KEDAStatusReport keda_status_report = 40;
+
         // health check APIs
         OperatorHealth operator_health = 71;
         AgentHealth agent_health = 81;
@@ -1504,7 +1540,12 @@ message WorkloadRule {
 
     // Whether the rule evaluator should create recommendations that use
     // in-place pod vertical scaling instead of triggering pod restarts.
+    // Deprecated: superseded by vertical_apply_mode (mode != ROLLOUT).
     bool use_in_place_vertical_scaling = 70;
+    // How recommendations reach running pods; UNSPECIFIED: use the boolean.
+    VerticalApplyMode vertical_apply_mode = 114;
+    // Under In-place only, whether OOM reactions may replace a pod. Unset means true.
+    optional bool allow_rollout_after_oom = 115;
 
     // Opt-in: allow an in-place resize to LOWER a container's memory limit.
     // Only consulted when use_in_place_vertical_scaling is true, and it never
@@ -1569,6 +1610,12 @@ message WorkloadRule {
     // Mirrored onto the CRD for visibility only — the operator evaluates off
     // zxporter's rolling 5-minute window and never queries history.
     optional int32 lookback_period_seconds = 94;
+
+    // Per-rule override of how many datapoints (one-minute samples) the
+    // workload's dominant app container needs in the lookback window before
+    // the rule is sized. Unset = inherit the owning policy's value, else the
+    // platform default (30). Read by dakr only; not mirrored onto the CRD.
+    optional int32 min_data_points = 116;
 
     // KEDA ScaledObject template authored by dakr and carried to tunr. When
     // set, tunr owns the ScaledObject lifecycle rather than generating its own HPA.
@@ -1661,6 +1708,11 @@ message ResourceRuleConfig {
     // upper bound; its lower bound is stored but not used yet.
     optional float min_target_percentile = 24;
     optional float max_target_percentile = 25;
+
+    // DaemonSets only: size the request as this percentage (0-100] of each
+    // node's allocatable, stamped per pod by the operator. Percentiles do not
+    // apply to the request; min/max and limits still do. Unset = off.
+    optional float daemonset_node_allocatable_percent = 26;
 }
 
 // Resource constraints for one axis of one container.
@@ -1697,6 +1749,9 @@ message ContainerResourceConfig {
     // unset; ignored when it is set. Memory: lower bound not used yet.
     optional float min_target_percentile = 17;
     optional float max_target_percentile = 18;
+
+    // DaemonSets only: same semantics as ResourceRuleConfig, for this container.
+    optional float daemonset_node_allocatable_percent = 19;
 }
 
 // Resource constraints for one container. The reserved container name "*"
@@ -2006,6 +2061,14 @@ enum ApplyWaitingCode {
     APPLY_WAITING_CODE_RESIZE_DEFERRED = 6;
     APPLY_WAITING_CODE_CONTINUING_PRIOR_EVICTION = 7;
     APPLY_WAITING_CODE_RETRYING_ERROR = 8;
+    // An Argo Rollout is mid-release (a new revision rolling out, paused,
+    // aborted, or an earlier revision's pods still running); the apply
+    // resumes once the Rollout is steady again.
+    APPLY_WAITING_CODE_RELEASE_IN_PROGRESS = 9;
+    // A worker pool's template no longer asks for the values the
+    // recommendation was computed from; nothing is stamped until it is
+    // recomputed.
+    APPLY_WAITING_CODE_TEMPLATE_CHANGED = 10;
 }
 
 // CompactionStatusReport is a full sync of the NodeCompaction CRs the operator
@@ -2113,6 +2176,57 @@ message TriggerAuthenticationStatusReport {
     // a missing key.
     repeated RecordResolution records = 1;
     google.protobuf.Timestamp reported_at = 2;
+}
+
+// KEDAStatusReport is the operator's report of how it reads KEDA Secrets and of
+// how each DevZero-managed ScaledObject is doing.
+//
+// It is a FULL sync: scaled_objects lists every managed ScaledObject the
+// operator sees on this tick, so one that is absent is gone, not unknown.
+//
+// The Secret invariant holds here as on TriggerAuthenticationStatusReport. The
+// operator never binds a Secret value to anything, and the error text it
+// forwards (ready_message, KEDAScalerError.message) comes from KEDA, is
+// scrubbed of URL credentials and truncated to 1024 bytes before it is sent.
+// Names only, never a value.
+message KEDAStatusReport {
+    // "cluster" or "restricted".
+    string secret_access = 1;
+    // Namespace KEDA and the operator read Secrets from when restricted; empty
+    // otherwise.
+    string secret_namespace = 2;
+    // One entry per managed ScaledObject. Full sync.
+    repeated KEDAScaledObjectStatus scaled_objects = 3;
+    google.protobuf.Timestamp reported_at = 4;
+}
+
+// KEDAScaledObjectStatus is the health of one DevZero-managed ScaledObject, as
+// KEDA reports it on the object status.
+message KEDAScaledObjectStatus {
+    string namespace = 1;
+    string name = 2;
+    // The WorkloadRule that owns this ScaledObject, when the operator can tell.
+    optional string workload_rule_id = 3;
+    // The Ready condition status: "True", "False", "Unknown", or empty when
+    // KEDA has not set it yet.
+    string ready_status = 4;
+    string ready_reason = 5;
+    // KEDA text, scrubbed and at most 1024 bytes. Never a credential value.
+    string ready_message = 6;
+    // The most recent scaler error KEDA recorded, if any.
+    optional KEDAScalerError last_scaler_error = 7;
+    int32 polling_interval_seconds = 8;
+    google.protobuf.Timestamp last_applied_at = 9;
+    // The Trigger Authentications this ScaledObject uses, by DevZero id.
+    repeated string trigger_authentication_ids = 10;
+}
+
+// KEDAScalerError is a scaler error KEDA recorded for a ScaledObject.
+message KEDAScalerError {
+    // KEDA text, scrubbed and at most 1024 bytes. Never a credential value.
+    string message = 1;
+    int32 count = 2;
+    google.protobuf.Timestamp last_seen = 3;
 }
 
 message WorkloadWithActiveRecommendations {
@@ -2463,6 +2577,29 @@ message ContainerRecommendation {
     // Startup values for a startup-heavy container (CPU startup boost).
     // Absent = no boost.
     ContainerStartupRecommendation startup = 14;
+
+    // DaemonSets only: per-node sizing. The request fields above hold the
+    // value for the smallest node; the operator stamps each pod from its own
+    // node's allocatable. Absent = every pod gets the request fields.
+    ContainerNodeShare node_share = 15;
+}
+
+// ContainerNodeShare sizes one container of a DaemonSet pod from the
+// allocatable of the node it runs on: request = clamp(percent x allocatable,
+// min, max); limit = request x limit_multiplier, unless the limit is removed.
+// An unset percent leaves that axis at the container's request fields.
+message ContainerNodeShare {
+    optional float cpu_percent = 1;
+    optional float memory_percent = 2;
+    int64 cpu_min = 3;    // millicores
+    int64 cpu_max = 4;    // millicores, 0 = unbounded
+    int64 memory_min = 5; // bytes
+    int64 memory_max = 6; // bytes, 0 = unbounded
+    // 0 = leave the limit as the container's limit fields say.
+    float cpu_limit_multiplier = 7;
+    float memory_limit_multiplier = 8;
+    bool cpu_limit_removal = 9;
+    bool memory_limit_removal = 10;
 }
 
 // StartupBoostEventReport carries the operator's CPU startup boost events
@@ -2735,6 +2872,12 @@ message VerticalScalingOptimizationTarget {
     // instead of the default working-set recommendation (the Limit multiplier still
     // applies to whichever basis is selected). Ignored for CPU/GPU.
     optional bool limit_use_rss = 44;
+
+    // DaemonSets only: size the request as this percentage (0-100] of each
+    // node's allocatable, stamped per pod by the operator. The target
+    // percentile does not apply to the request; min/max and limits still do.
+    // Unset = off.
+    optional float daemonset_node_allocatable_percent = 45;
 }
 
 message HorizontalScalingOptimizationTarget {
@@ -2880,7 +3023,10 @@ message WorkloadRecommendationPolicy {
     // Requires Kubernetes >= v1.33 on all attached clusters.
     // When enabled, recommendations resize running pods via the /resize subresource
     // without triggering rolling restarts.
+    // Deprecated: superseded by vertical_apply_mode (mode != ROLLOUT).
     bool enable_in_place_vertical_scaling = 103;
+    // How recommendations reach running pods; UNSPECIFIED: use the boolean.
+    VerticalApplyMode vertical_apply_mode = 125;
 
     // Opt-in escape hatch for the riskiest half of in-place scaling: allowing a
     // resize to LOWER a container's memory limit on a running pod. Gated behind
@@ -2888,6 +3034,14 @@ message WorkloadRecommendationPolicy {
     // Kubernetes version — this flag only ever removes DevZero's own refusal, it
     // never makes an unsupported cluster accept the decrease. Default false.
     bool allow_in_place_memory_limit_decrease = 121;
+
+    // Where recommendations are applied: AUTO (or UNSPECIFIED) lets the
+    // operator decide, taking the pod-level path only for a workload whose
+    // owner it does not model or an Argo CD-tracked Rollout. POD_LEVEL applies
+    // every recommendation of this policy to the running pods one at a time
+    // and never writes the workload's template, whatever the cluster's
+    // pod-level apply flag says.
+    WorkloadApplyTarget apply_target = 126;
 
     // Policy-driven automation: enable PDB creation for workloads under this policy
     bool pdb_enabled = 98;
@@ -2955,6 +3109,10 @@ message WorkloadRecommendationPolicy {
     // rather than percentage points off it: 20 on a 50% target sizes to
     // 40% utilization, not 30%. Percent, 0-90. Unset means 20.
     optional float hpa_target_headroom_percent = 123;
+
+    // Containers, by name, that this policy leaves unchanged in every workload
+    // it sizes: no request, limit or DaemonSet node-share change.
+    repeated string ignored_container_names = 124;
 }
 
 message GetPolicyRecommendedDefaultsRequest {
@@ -2997,6 +3155,7 @@ message DefaultOptimizationConfig {
     double memory_target_percentile_min = 33;
     double memory_target_percentile_max = 34;
     int64  floor_percent = 10;
+    // Deprecated: superseded by vertical_apply_mode (mode != ROLLOUT).
     bool   use_in_place_vertical_scaling = 11;
     bool   allow_in_place_memory_limit_decrease = 12;
     bool   emergency_oom_enabled = 13;
@@ -3007,6 +3166,9 @@ message DefaultOptimizationConfig {
     bool   cpu_startup_boost_enabled = 35;
     int32  cpu_startup_settle_seconds = 36;
     int32  cpu_startup_max_seconds = 37;
+    VerticalApplyMode vertical_apply_mode = 38;
+    // See WorkloadRule.allow_rollout_after_oom.
+    optional bool allow_rollout_after_oom = 39;
     int64  cpu_min_millicores = 19;
     int64  cpu_max_millicores = 20;
     int64  memory_min_bytes = 21;
@@ -3029,6 +3191,12 @@ message DefaultOptimizationConfig {
     // the same for every kind.
     int64 daemonset_cpu_min_millicores = 29;
     int64 daemonset_memory_min_bytes = 30;
+
+    // Datapoints (one-minute samples) the dominant app container needs in the
+    // lookback window before a rule sizes it, when neither the rule nor its
+    // policy sets one; and the smallest value a rule or policy may set.
+    int32 min_data_points = 40;
+    int32 min_data_points_floor = 41;
 }
 
 message BalanceRegisterRequest {
@@ -3229,7 +3397,10 @@ message WorkloadRecommendation {
     // Whether this recommendation should be applied using in-place pod vertical scaling.
     // When true, the operator resizes running pods via the /resize subresource
     // without triggering rolling restarts (requires k8s >= v1.33).
+    // Deprecated: superseded by vertical_apply_mode (mode != ROLLOUT).
     bool use_in_place_vertical_scaling = 92;
+    // The owning rule's mode after any downgrade; UNSPECIFIED: use the boolean.
+    VerticalApplyMode vertical_apply_mode = 119;
 
     // Whether the operator may lower a container's memory limit while applying
     // this recommendation in place. Copied from the owning rule/policy at
@@ -3237,6 +3408,11 @@ message WorkloadRecommendation {
     // re-reading the rule. Independent of, and additional to, the cluster
     // version check.
     bool allow_in_place_memory_limit_decrease = 109;
+
+    // Copied from the owning policy: POD_LEVEL makes the operator apply this
+    // recommendation pod by pod and leave the template alone. UNSPECIFIED and
+    // AUTO keep the operator's own decision.
+    WorkloadApplyTarget apply_target = 120;
 
     // Impact score (0-1) indicating optimization opportunity. Higher = more waste.
     double impact_score = 93;
@@ -3337,6 +3513,8 @@ enum ReasoningDecisionKind {
     REASONING_DECISION_KIND_NORMALIZATION = 10;
     REASONING_DECISION_KIND_POLICY_LIMIT_FLOOR = 11;
     REASONING_DECISION_KIND_POLICY_LIMIT_CEILING = 12;
+    // In-place only: running pods keep a value until they are recreated.
+    REASONING_DECISION_KIND_HELD_ON_RUNNING_PODS = 13;
 }
 
 message ReasoningEvidence {
@@ -3503,7 +3681,7 @@ message ReasoningDecision {
     ReasoningDecisionKind kind = 1;
     string container = 2;  // empty = workload-scoped
     string resource = 3;   // cpu | memory | gpu | ""
-    string field = 4;      // request | limit | replicas | ""
+    string field = 4;      // request | limit | replicas | resource | ""
     optional int64 intended = 5;
     optional int64 actual = 6;
     string constraint = 7; // open-ended machine-readable cause token
@@ -3727,6 +3905,10 @@ message GenerateNodePoliciesFromKarpenterRequest {
     // When true, the generated policies will be saved to the database
     // and node policy targets will be created for each policy (with enabled=false).
     bool persist_policies = 3;
+    // When set, only these NodePools are generated, returned and persisted.
+    // The migration wizard creates one pool's policy at a time; a persist of
+    // every pool would reset the other pools' targets to disabled.
+    repeated string node_pool_names = 4;
 }
 
 message GenerateNodePoliciesFromKarpenterResponse {
@@ -3777,13 +3959,12 @@ message NodeGroupMigrationEligibility {
     // Stable identifier strings the wizard maps to human-readable messages.
     //
     // Blocking reasons (force migratable=false; row is disabled):
-    //   "system_pool"       — AKS pool with kubernetes.azure.com/mode=system
-    //                          or GKE pool with cloud.google.com/gke-system-only=true
-    //                          or the GKE system-only taint
-    //                          (CriticalAddonsOnly=true:NoSchedule). AKS
-    //                          requires ≥1 System pool to keep kube-system
-    //                          schedulable; draining the last one bricks
-    //                          the control plane.
+    //   "system_pool"       — pool whose nodes carry the system-only taint
+    //                          (CriticalAddonsOnly=true:NoSchedule), so only
+    //                          system add-ons run there. A system mode label
+    //                          alone (AKS kubernetes.azure.com/mode=system,
+    //                          GKE cloud.google.com/gke-system-only=true)
+    //                          does not block.
     //   "karpenter_ops_pool" — pool labelled devzero.io/karpenter-ops-pool=true
     //                          by dz-installer (setup-azure.sh /
     //                          setup-gcp.sh). Migrating the pool that runs
@@ -3836,6 +4017,128 @@ message NodeGroupMigrationEligibility {
     // suffix, so the two differ. Workload warnings and node lists name the
     // source group; join them to the policy through this field.
     string source_group_name = 4;
+    // node_count is how many live nodes the group has. Zero for a group that
+    // is already migrated.
+    int32 node_count = 5;
+    // labels is every label key on the group's nodes, sorted by key, and what
+    // the generated node policy does with it. Empty for a group that is
+    // already migrated. The create-node-policy dialog lists them.
+    repeated NodeGroupLabel labels = 6;
+    // workloads_at_risk counts the distinct workloads on the group's nodes
+    // that the move hurts through a dropped label: a use of one with an
+    // outcome other than "runs". A workload that names two dropped labels
+    // counts once.
+    int32 workloads_at_risk = 7;
+    // taints is every taint on the group's nodes that a node policy can
+    // carry, sorted by key, value and effect, and whether the generated
+    // policy copies it. Empty for a group that is already migrated, or whose
+    // nodes have none. The create-node-policy dialog lists them and lets the
+    // user pick which to copy.
+    repeated NodeGroupTaint taints = 8;
+}
+
+// NodeGroupTaint is one taint a node group's nodes carry: how many have it,
+// whether the generated node policy copies it, and the workloads on the
+// group's nodes that do not tolerate it.
+message NodeGroupTaint {
+    string key = 1;
+    string value = 2;
+    // effect is "NoSchedule", "PreferNoSchedule" or "NoExecute".
+    string effect = 3;
+    // nodes_with_taint is how many of the group's nodes carry it.
+    int32 nodes_with_taint = 4;
+    // copied is true when the generated policy puts it on the new nodes:
+    // every node of the group has it.
+    bool copied = 5;
+    // workload_count is how many workloads on the group's nodes do not
+    // tolerate it; workloads lists at most 100 of them, sorted by namespace
+    // and name.
+    int32 workload_count = 6;
+    repeated NodeGroupTaintWorkload workloads = 7;
+}
+
+// NodeGroupTaintWorkload is a workload that does not tolerate a taint.
+message NodeGroupTaintWorkload {
+    string kind = 1;
+    string name = 2;
+    string namespace = 3;
+}
+
+// NodeGroupLabel is one label key a node group's nodes carry and what the
+// node policy generated from the group does with it.
+message NodeGroupLabel {
+    string key = 1;
+    // decision is one of:
+    //   "copied"           the policy puts it, with the value every node of
+    //                      the group shares, on the nodes dzkarp launches.
+    //   "added"            the group's nodes do not all share it, but
+    //                      workloads on them need it on their node and agree
+    //                      on its value, so the policy puts that value on the
+    //                      new nodes.
+    //   "set_by_karpenter" Karpenter puts each new node's own value on it
+    //                      (instance type, zone, architecture, OS, capacity
+    //                      type, and the labels of its own domains).
+    //   "set_on_node"      the kubelet, the cloud, a CSI driver or a node
+    //                      agent sets it on each node for that node, the new
+    //                      ones too (the hostname, the legacy beta labels).
+    //   "dropped"          the new nodes do not get it; see drop_reason.
+    string decision = 2;
+    // drop_reason, set only when decision is "dropped", is one of:
+    //   "other_autoscaler"     another autoscaler's mark (Cast AI, ScaleOps).
+    //   "launch_detail"        it says how the old machines were launched or
+    //                          bought (EKS capacityType, GKE spot).
+    //   "not_on_all_nodes"     some of the group's nodes lack it.
+    //   "values_differ"        the group's nodes carry different values.
+    //   "azure_refused"        dzkarp-azure refuses it.
+    string drop_reason = 3;
+    // nodes_with_label is how many of the group's nodes carry the key.
+    int32 nodes_with_label = 4;
+    // distinct_values counts the values seen; values lists the most common
+    // ones, most nodes first, at most 10.
+    int32 distinct_values = 5;
+    repeated NodeGroupLabelValue values = 6;
+    // workload_count is how many workloads on the group's nodes name the key
+    // in their pod spec. uses lists every use of at most 100 of them,
+    // nodeSelector and required affinity first.
+    int32 workload_count = 7;
+    repeated NodeGroupLabelUse uses = 8;
+    // policy_value is the value the node policy puts on the new nodes, for a
+    // copied or added label.
+    string policy_value = 9;
+    // replacement is the label the new nodes carry in place of a dropped one
+    // (karpenter.sh/capacity-type for the clouds' capacity labels). Empty
+    // when there is none. A workload that selects on the dropped label has
+    // to select on this one instead.
+    string replacement = 10;
+}
+
+message NodeGroupLabelValue {
+    string value = 1;
+    int32 nodes = 2;
+}
+
+// NodeGroupLabelUse is one way a workload's pod spec names a node label.
+message NodeGroupLabelUse {
+    string kind = 1;
+    string name = 2;
+    string namespace = 3;
+    // how is "node_selector", "required_affinity" or "preferred_affinity".
+    string how = 4;
+    // operator is the affinity expression's operator (In, NotIn, Exists,
+    // DoesNotExist, Gt, Lt). A nodeSelector is In with its one value.
+    string operator = 5;
+    repeated string values = 6;
+    // outcome is what the move does to the workload, judged on its whole
+    // node selector and required affinity (terms are alternatives) against
+    // the labels the new nodes get:
+    //   "runs"       they still match the new nodes.
+    //   "pending"    they no longer do; the pods stay Pending once their old
+    //                node is drained. Every hard use of that workload says so.
+    //   "unguarded"  the workload runs, but this NotIn or DoesNotExist names a
+    //                label the new nodes lack, so it keeps the pods off
+    //                nothing.
+    //   "preference" a preferred affinity names a label the new nodes lack.
+    string outcome = 7;
 }
 
 message GetNodeAnnotationReadinessRequest {
@@ -3890,6 +4193,11 @@ message DetectClusterAutoscalerResponse {
     bool has_karpenter = 2;
     bool has_cluster_autoscaler = 3;
     bool has_cast_ai = 4;
+    // AKS agent pools whose autoscaling is on now: the pools zxporter reported, in the
+    // last 15 minutes, from the cluster-autoscaler-status ConfigMap. Sorted. Empty on
+    // other clouds, and when the cluster's zxporter predates the report, so empty does
+    // not mean every pool is off; has_cluster_autoscaler is then the only signal.
+    repeated string aks_autoscaled_agent_pools = 5;
 }
 
 // Migration wizard state
@@ -3942,10 +4250,24 @@ message UpdateKarpenterMigrationStateRequest {
     string status = 3;
     int32 current_step = 4;
     string state_json = 5;
+    // The run this write is for, as GetKarpenterMigrationState or an earlier
+    // update returned it. When set, the write is refused with
+    // FAILED_PRECONDITION unless that run is still the cluster's in_progress
+    // one, so a tab left open on a finished run cannot write into a new one.
+    // Empty: no check (clients older than this field).
+    string migration_id = 6;
+    // The run's updated_at as the client last read or wrote it. When set and
+    // the stored row has changed since, the write is refused with ABORTED and
+    // nothing is written: another tab saved in between, and the client must
+    // re-read the state and apply its change again. Unset: no check.
+    google.protobuf.Timestamp expected_updated_at = 7;
 }
 
 message UpdateKarpenterMigrationStateResponse {
     string id = 1;
+    // The run's updated_at after this write: the expected_updated_at of the
+    // client's next write.
+    google.protobuf.Timestamp updated_at = 2;
 }
 
 message KarpenterOwnershipConflict {
@@ -4011,6 +4333,13 @@ message DetectKarpenterOwnershipConflictsResponse {
     // replica. Not ready is a health warning, not a reason to block.
     bool dzkarp_installed = 5;
     bool dzkarp_ready = 6;
+    // True when no migration run is in progress and one completed or was
+    // abandoned recently: Detect then answers from that finished run and
+    // starts none, so a page left open cannot fork runs. The first explicit
+    // write (a save, an adoption or an acknowledgement) starts the next run,
+    // and conflicts it names from the finished run are carried over to the
+    // new one by resource. False from a server older than this field.
+    bool finished_run = 7;
 }
 
 message AcknowledgeKarpenterOwnershipConflictRequest {
@@ -4231,6 +4560,11 @@ message WorkloadCompatibilityWarning {
     string kind = 3;
     string node_group = 4;
     string reason = 5;
+    // taint is set when the warning is a taint of the policy the workload
+    // does not tolerate, as "key=value:effect" (or "key:effect" without a
+    // value). The create-node-policy dialog recounts these from
+    // NodeGroupTaint, since the user picks which taints to copy.
+    string taint = 6;
 }
 
 message ListNodePoliciesRequest {
@@ -4331,6 +4665,97 @@ message DeleteNodePolicyResponse {
     bool success = 1;
     // Number of NodePolicyTargets that were cascade-deleted along with the policy.
     int32 deleted_target_count = 2;
+}
+
+// NodePolicyVersionAction is the change that wrote a node policy version.
+enum NodePolicyVersionAction {
+    NODE_POLICY_VERSION_ACTION_UNSPECIFIED = 0;
+    // The policy as it was when version history started (written by the
+    // migration that added history), so it has no author.
+    NODE_POLICY_VERSION_ACTION_BASELINE = 1;
+    NODE_POLICY_VERSION_ACTION_CREATED = 2;
+    NODE_POLICY_VERSION_ACTION_UPDATED = 3;
+    // An earlier version saved again; restored_from_version names it.
+    NODE_POLICY_VERSION_ACTION_RESTORED = 4;
+    // The last version of a deleted policy: its content when it was deleted.
+    NODE_POLICY_VERSION_ACTION_DELETED = 5;
+}
+
+// NodePolicyVersionSummary describes one version of a node policy without its
+// content.
+message NodePolicyVersionSummary {
+    // 1 for the oldest version of the policy, then one more for each change.
+    int32 version = 1;
+    NodePolicyVersionAction action = 2;
+    // The version a restore copied; 0 when action is not RESTORED.
+    int32 restored_from_version = 3;
+    // Stored column names that differ from the previous version, sorted
+    // (for example instance_families, zones). Empty for the first version and
+    // for a delete.
+    repeated string changed_fields = 4;
+    // Who made the change. Empty for the baseline and for system changes.
+    string actor_email = 5;
+    google.protobuf.Timestamp created_at = 6;
+}
+
+// NodePolicyVersion is one version of a node policy with its full content.
+message NodePolicyVersion {
+    NodePolicyVersionSummary summary = 1;
+    NodePolicy policy = 2;
+    // Stored columns NodePolicy has no field for, as JSON, so a diff shows
+    // everything a restore would change. Empty when the column is NULL.
+    // The NodePool requirements kept from an adopted NodePool (a JSON list).
+    string kept_requirements_json = 3;
+    // The raw passthrough column (a JSON value).
+    string raw_json = 4;
+}
+
+message ListNodePolicyVersionsRequest {
+    string team_id = 1;
+    string policy_id = 2;
+    // At most this many versions; 0 means 50, and more than 200 is cut to 200.
+    int32 page_size = 3;
+    // Only versions older than this one; 0 starts at the newest.
+    int32 before_version = 4;
+}
+
+message ListNodePolicyVersionsResponse {
+    // Newest first.
+    repeated NodePolicyVersionSummary versions = 1;
+    // Pass as before_version for the next page; 0 when there is none.
+    int32 next_before_version = 2;
+    // The newest version of the policy, whatever page this is. Send it back as
+    // RestoreNodePolicyVersionRequest.expected_current_version.
+    int32 current_version = 3;
+}
+
+message GetNodePolicyVersionsRequest {
+    string team_id = 1;
+    string policy_id = 2;
+    // One or two version numbers.
+    repeated int32 versions = 3;
+}
+
+message GetNodePolicyVersionsResponse {
+    // In the order the request named them.
+    repeated NodePolicyVersion versions = 1;
+}
+
+message RestoreNodePolicyVersionRequest {
+    string team_id = 1;
+    string policy_id = 2;
+    // The version to restore.
+    int32 version = 3;
+    // The newest version the caller saw. The restore fails with
+    // FAILED_PRECONDITION when the policy has changed since, so it never
+    // silently overwrites someone else's edit.
+    int32 expected_current_version = 4;
+}
+
+message RestoreNodePolicyVersionResponse {
+    NodePolicy policy = 1;
+    // The version the restore wrote.
+    int32 new_version = 2;
 }
 
 // NodePolicyOverride is a scheduled override on a NodePolicy. While its window
@@ -4521,6 +4946,17 @@ message NodePolicy {
   // OperatorConfig.sandbox_runtimeclass_tolerations); without that,
   // Karpenter cannot replace the pool's existing nodes.
   bool sandbox_dedicated_nodes = 127;
+
+  // Native Kubernetes NodePool.spec JSON, excluding DevZero-owned paths.
+  // Presence makes this document authoritative over the typed compatibility
+  // fields. Omission preserves legacy typed-field merge behavior. JSON text
+  // retains exact int64 values, including fields unknown to current clients.
+  optional string nodepool_spec = 128;
+
+  // Native NodeClass.spec JSON objects keyed by provider (aws, azure, gcp, oci).
+  // An explicitly present empty object clears the provider documents. Omission
+  // uses the legacy typed provider fields. This is Kubernetes JSON, not protojson.
+  optional string nodeclass_specs = 129;
 }
 
 // SandboxRuntime names the userspace-kernel (or equivalent) isolation a node
@@ -4667,6 +5103,14 @@ message NodeGroupSimulationConstraints {
   // that absorb pods. 0..50. Unset means 20. Read by SimulateNodes only; it is
   // not a NodePool requirement, so no policy edit carries it.
   optional int32 headroom_percent = 15;
+  // The pool's own NodePool requirements that decide which instance types it
+  // launches but that the fields above cannot carry: instance-hypervisor In
+  // [nitro], instance-memory Gt [15000], instance-cpu-manufacturer In [intel].
+  // Every plan applies them as they are, in every mode, because no policy edit
+  // changes them, so the plan never picks a type the pool refuses. Set by the
+  // server only; ignored on a request. A requirement the catalog cannot check
+  // is listed in unrepresented instead.
+  repeated LabelSelectorRequirement kept_pool_rules = 16;
 }
 
 message GetNodeGroupSimulationContextRequest {
@@ -4770,10 +5214,12 @@ message UnplaceablePod {
   // Why the scheduler check placed the pod on no node, e.g. which filter
   // refused it on how many nodes. Empty from the pool dialog's packer.
   string reason = 8;
-  // blocked: no node of the target NodePool could ever run the pod (its node
-  // selector or affinity, an untolerated taint, or a node-local volume rules
-  // out every such node). dzkarp cannot place it either, so executing the
-  // simulation is refused. A pod that is not blocked only lacked room.
+  // blocked: no node of the target NodePool could ever run the pod as its
+  // rules stand (its node selector or affinity, an untolerated taint, or a
+  // node-local volume rules out every such node). dzkarp cannot place it
+  // either: it goes Pending when its node drains. The plan keeps room for it
+  // on the new nodes all the same, so the pool is sized for every pod. A pod
+  // that is not blocked only lacked room.
   bool blocked = 9;
 }
 
@@ -4849,6 +5295,10 @@ message NodeSimulationRow {
   int32 daemonset_pod_count = 15;
   google.type.Money hourly_list = 16;
   google.type.Money hourly_effective = 17;
+  // When Kubernetes created the node. Unset when the cluster never reported
+  // it. The Karpenter migration wizard compares it with the time a pool's
+  // policy was enabled, so it never drains a node dzkarp itself launched.
+  google.protobuf.Timestamp created_at = 18;
 }
 
 message GetNodeSimulationContextResponse {
@@ -4911,7 +5361,10 @@ message NodeSimulationPoolResult {
   int32 pods_on_retired_nodes = 6;
   int32 pods_absorbed = 7;
   int32 pods_overflow = 8;
-  repeated UnplaceablePod unplaceable = 9;       // largest first, at most 20
+  // The pods the plan cannot run: blocked ones first, then the largest. At
+  // most 500 from the scheduler check (the pool dialog's packer lists 20);
+  // pods_blocked and pods_unplaced are the full counts.
+  repeated UnplaceablePod unplaceable = 9;
   NodeGroupFleetSummary retired = 10;
   NodeGroupFleetSummary added = 11;
   NodeGroupSimulationDelta delta = 12;
@@ -4949,6 +5402,20 @@ message NodeSimulationPoolResult {
   // (SimulateNodesRequest.pods_moving_elsewhere). They are not counted in
   // pods_on_retired_nodes, pods_absorbed or pods_overflow.
   int32 pods_moving_elsewhere = 22;
+  // How many pods of the retired nodes no new node can run as their rules
+  // stand (UnplaceablePod.blocked), and how many the plan only has no room
+  // for. unplaceable lists them up to its limit; these count them all.
+  int32 pods_blocked = 23;
+  int32 pods_unplaced = 24;
+  // Labels the plan's new nodes carry that the target NodePool does not have
+  // yet. Pods of the retired nodes select on them (node selector or required
+  // node affinity) and the pool's nodes carry them today, so the new nodes
+  // must too or those pods stay Pending. Send them back in
+  // SimulationPolicyEditPool.node_labels: the node policy then gains them.
+  // Never a label Karpenter or the cloud sets or refuses (instance type,
+  // zone, a provider's own node management): a pod that needs one of those
+  // on a new node is blocked instead.
+  map<string, string> added_node_labels = 25;
 }
 
 // InvalidNodeSelectionDetail rides as a Connect error detail on the
@@ -4983,6 +5450,10 @@ message SimulationPolicyEditPool {
   // stays as saved. Unset: the policy keeps its fields and only gains what
   // the plan needs.
   NodeGroupSimulationConstraints constraints = 4;
+  // The labels the plan's new nodes must carry
+  // (NodeSimulationPoolResult.added_node_labels). Each one the policy lacks,
+  // or holds another value for, is set on it.
+  map<string, string> node_labels = 5;
 }
 
 message PlanSimulationPolicyEditsRequest {
@@ -5958,6 +6429,18 @@ message DisruptionBudget {
   string nodes = 2;                    // e.g. "10%" or "2"
   string schedule = 3;                 // optional cron schedule
   string duration = 4;                 // e.g. "1h30m"
+  // While this budget is active, disruptions for its reasons skip
+  // PodDisruptionBudgets: Karpenter deletes the node's pods instead of
+  // evicting them. Never applies to Unhealthy (node repair). Fork-only
+  // (dzkarp core >= v1.15.0-dz.5): compile leaves it out for a cluster on an
+  // older or unknown release, whose CRD would reject the NodePool.
+  optional bool ignore_pod_disruption_budgets = 5;
+  // While this budget is active, disruptions for its reasons disregard the
+  // karpenter.sh/do-not-disrupt pod annotation. PodDisruptionBudgets still
+  // apply unless ignore_pod_disruption_budgets is also set. Never applies to
+  // Unhealthy (node repair). Fork-only (dzkarp core >= v1.15.0-dz.5):
+  // compile leaves it out for a cluster on an older or unknown release.
+  optional bool ignore_pod_do_not_disrupt = 6;
 }
 
 message DisruptionPolicy {
@@ -5976,8 +6459,9 @@ message DisruptionPolicy {
   repeated DisruptionBudget budgets = 6;
   // Makes Karpenter disregard the karpenter.sh/do-not-disrupt POD annotation on
   // nodes owned by this NodePool (dzkarp core >= v1.14.0-dz.1). Does not affect
-  // the node-level annotation and does not bypass PodDisruptionBudgets. Emitted
-  // unconditionally: clusters whose CRDs predate the field prune it silently.
+  // the node-level annotation and does not bypass PodDisruptionBudgets. Compile
+  // leaves it out for a cluster on an older or unknown release, whose CRD would
+  // reject the NodePool under TUNR's strict apply.
   optional bool ignore_pod_do_not_disrupt = 7;
 }
 
@@ -6390,6 +6874,48 @@ message ForensicSnapshotRecommendation {
     bytes compiled_resources_yaml = 1;
     string forensic_cfg_id = 2;
     string content_hash = 3;
+}
+
+// CheckpointStorageRecommendation is every CheckpointStorage object
+// (dakr.devzero.io/v1alpha1, cluster-scoped) dakr wants on a cluster, as one
+// bundle tunr applies and prunes like the snapshot families: an object left
+// out is deleted. Deleting the object deletes a managed bucket only when the
+// last render the operator applied set deletionPolicy Delete.
+message CheckpointStorageRecommendation {
+    bytes compiled_resources_yaml = 1;
+    string checkpoint_storage_cfg_id = 2;
+    string content_hash = 3;
+}
+
+// CheckpointStorageStatusReport is a full sync of the cluster's
+// dakr-managed CheckpointStorage objects, sent by the operator leader when
+// one changes and periodically. A storage missing from it no longer exists
+// in the cluster.
+message CheckpointStorageStatusReport {
+    repeated CheckpointStorageStatus storages = 1;
+}
+
+// CheckpointStorageStatus is one CheckpointStorage object's status.
+message CheckpointStorageStatus {
+    // name is the object's name, which is dakr's storage id.
+    string name = 1;
+    int64 generation = 2;
+    int64 observed_generation = 3;
+    // phase is Pending, Ready, Failed or Deleting.
+    string phase = 4;
+    string bucket = 5;
+    string region = 6;
+    // location is the URL stored copies record:
+    // s3://<bucket>/<prefix>?region=<region>.
+    string location = 7;
+    // referenced_by counts the CheckpointRestores with a stored copy here.
+    int32 referenced_by = 8;
+    // message explains a Failed phase in words a user can act on.
+    string message = 9;
+    // deletion_policy is spec.deletionPolicy as the operator last observed
+    // it (Retain or Delete). dakr removes a storage from its render only once
+    // this matches what it rendered and observed_generation == generation.
+    string deletion_policy = 10;
 }
 
 // SnapshotCRStatusReport carries the current statuses of every dakr-managed
@@ -6973,6 +7499,8 @@ message WorkloadOptimizationPolicyTargetProto {
     // A disabled target matches no workload. Its workloads detach like those
     // of a deleted target.
     bool                       disabled               = 8;
+    // Namespaces by their own labels, matched like label_selector.
+    optional LabelSelector     namespace_label_selector = 9;
 }
 
 message WorkloadOptimizationPolicyProto {
@@ -6998,10 +7526,15 @@ message WorkloadOptimizationPolicyProto {
     repeated WorkloadDetectionTrigger detection_triggers = 14;
 
     bool live_migration_enabled = 17;
+    // Deprecated: superseded by vertical_apply_mode (mode != ROLLOUT).
     bool use_in_place_vertical_scaling = 18;
     // Only meaningful while use_in_place_vertical_scaling is true. Default
     // false; see WorkloadRule.allow_in_place_memory_limit_decrease.
     bool allow_in_place_memory_limit_decrease = 32;
+    // See WorkloadRule.vertical_apply_mode.
+    VerticalApplyMode vertical_apply_mode = 53;
+    // See WorkloadRule.allow_rollout_after_oom. Unset means true.
+    optional bool allow_rollout_after_oom = 54;
 
     // HPA: retained for wire compatibility. Custom-HPA generation has been
     // removed; KEDA now owns all horizontal scaling. Deprecated: horizontal
@@ -7018,6 +7551,10 @@ message WorkloadOptimizationPolicyProto {
     // How far back to analyze CPU/memory/GPU usage when generating rules from
     // this policy. Unset = 7 days. Clamped to the team's tier cap on write.
     optional int32 lookback_period_seconds = 24;
+    // Datapoints (one-minute samples) a workload's dominant app container
+    // needs in the lookback window before rules from this policy size it.
+    // Unset = platform default (30). Must fit the lookback window.
+    optional int32 min_data_points = 55;
     // Generic (workload-level, no-per-container) optimization settings this
     // policy applies to every rule it generates — the same shape a manual
     // rule's ManualRuleFields carries. Unset sub-fields mean "not configured
@@ -7184,10 +7721,15 @@ message CreateWorkloadOptimizationPolicyRequest {
     repeated WorkloadDetectionTrigger detection_triggers = 10;
 
     bool live_migration_enabled = 13;
+    // Deprecated: superseded by vertical_apply_mode (mode != ROLLOUT).
     bool use_in_place_vertical_scaling = 14;
     // Only meaningful while use_in_place_vertical_scaling is true. Default
     // false; see WorkloadRule.allow_in_place_memory_limit_decrease.
     bool allow_in_place_memory_limit_decrease = 31;
+    // See WorkloadRule.vertical_apply_mode.
+    VerticalApplyMode vertical_apply_mode = 40;
+    // See WorkloadRule.allow_rollout_after_oom. Unset means true.
+    optional bool allow_rollout_after_oom = 41;
 
     bool hpa_enabled = 15;
 
@@ -7199,6 +7741,9 @@ message CreateWorkloadOptimizationPolicyRequest {
 
     // Metrics lookback window in seconds. Unset = 7 days.
     optional int32 lookback_period_seconds = 20;
+    // Datapoints the dominant app container needs before sizing. Unset =
+    // platform default (30). Must fit the lookback window.
+    optional int32 min_data_points = 42;
     // Optional. Omitted entirely (the field's zero-value nil pointer) means
     // every new resource/HPA/JVM/emergency column is left at NULL — the
     // policy relies purely on engine auto-computation. When present, only
@@ -7307,10 +7852,16 @@ message UpdateWorkloadOptimizationPolicyRequest {
     repeated WorkloadDetectionTrigger detection_triggers = 11;
 
     optional bool live_migration_enabled = 14;
+    // Deprecated: superseded by vertical_apply_mode (mode != ROLLOUT).
     optional bool use_in_place_vertical_scaling = 15;
     // Only meaningful while use_in_place_vertical_scaling is true. Default
     // false; see WorkloadRule.allow_in_place_memory_limit_decrease.
     optional bool allow_in_place_memory_limit_decrease = 31;
+    // See WorkloadRule.vertical_apply_mode. UNSPECIFIED keeps the stored mode
+    // unless use_in_place_vertical_scaling contradicts it.
+    VerticalApplyMode vertical_apply_mode = 41;
+    // See WorkloadRule.allow_rollout_after_oom. Unset leaves it as it is.
+    optional bool allow_rollout_after_oom = 42;
 
     optional bool hpa_enabled = 16;
 
@@ -7324,6 +7875,9 @@ message UpdateWorkloadOptimizationPolicyRequest {
     // alone rather than resetting it. A change reaches the policy's rules on
     // their next generation pass.
     optional int32 lookback_period_seconds = 22;
+    // Datapoints the dominant app container needs before sizing. Omitting it
+    // leaves the stored value alone. Must fit the lookback window.
+    optional int32 min_data_points = 43;
     // Optional. Omitted entirely means leave every existing
     // resource/HPA/JVM/emergency setting on this policy untouched — the same
     // "only update when the client explicitly sends a value" convention
@@ -7601,6 +8155,9 @@ message SearchOptimizationCandidatesRequest {
     // Unspecified or 0 preserves existing behavior: health defaults to 7d,
     // signals use PROFILE_WINDOW_7D.
     optional int32 lookback_seconds = 15;
+
+    // Namespaces by their own labels (same shape as the policy path).
+    optional LabelSelector namespace_label_selector = 16;
 }
 
 message OptimizationCandidate {
@@ -8072,10 +8629,15 @@ message ManualRuleFields {
     optional int32 cooldown_minutes = 9;
     repeated WorkloadDetectionTrigger detection_triggers = 10;
     bool live_migration_enabled = 13;
+    // Deprecated: superseded by vertical_apply_mode (mode != ROLLOUT).
     bool use_in_place_vertical_scaling = 14;
     // Only meaningful while use_in_place_vertical_scaling is true. Default
     // false; see WorkloadRule.allow_in_place_memory_limit_decrease.
     bool allow_in_place_memory_limit_decrease = 20;
+    // See WorkloadRule.vertical_apply_mode.
+    VerticalApplyMode vertical_apply_mode = 35;
+    // See WorkloadRule.allow_rollout_after_oom. Unset means true.
+    optional bool allow_rollout_after_oom = 36;
     // Per-container resource constraints. The reserved container name "*" is
     // rejected here; use the workload-level fields to set the default record.
     repeated ContainerResourceRuleConfig containers = 15;
@@ -8097,6 +8659,10 @@ message ManualRuleFields {
     // Per-rule metrics lookback override. Unset inherits the owning policy's
     // window, else the 7-day default.
     optional int32 lookback_period_seconds = 19;
+    // Per-rule datapoints override: one-minute samples the dominant app
+    // container needs before sizing. Unset inherits the owning policy's value,
+    // else the platform default (30). Must fit the lookback window.
+    optional int32 min_data_points = 37;
 
     // KEDA ScaledObject template authored by the user via the manual-rule form.
     // Mirrors WorkloadRule.keda_scaled_object.
@@ -8142,6 +8708,30 @@ enum WorkloadRuleManager {
     WORKLOAD_RULE_MANAGER_MANUAL = 2;  // managed directly (UI or API)
     WORKLOAD_RULE_MANAGER_CRD = 3;     // a WorkloadRule CR in the cluster; read-only in DevZero
     WORKLOAD_RULE_MANAGER_IAC = 4;     // Terraform / Pulumi; read-only except to IaC writes
+}
+
+// VerticalApplyMode says whether a vertical recommendation may replace pods.
+// Supersedes the use_in_place_vertical_scaling booleans (mode != ROLLOUT).
+enum VerticalApplyMode {
+    VERTICAL_APPLY_MODE_UNSPECIFIED = 0;
+    // Pods are replaced.
+    VERTICAL_APPLY_MODE_ROLLOUT = 1;
+    // Resized in place; replaced only when the resize is refused.
+    VERTICAL_APPLY_MODE_IN_PLACE_PREFERRED = 2;
+    // Resized in place; never replaced.
+    VERTICAL_APPLY_MODE_IN_PLACE_ONLY = 3;
+}
+
+// WorkloadApplyTarget says where a workload recommendation is applied.
+enum WorkloadApplyTarget {
+    WORKLOAD_APPLY_TARGET_UNSPECIFIED = 0;
+    // The operator decides: the template, or the pods when the owner is a
+    // custom resource it does not model or the workload is an Argo
+    // CD-tracked Rollout.
+    WORKLOAD_APPLY_TARGET_AUTO = 1;
+    // The running pods, one at a time; the template is never written and new
+    // pods are stamped at admission.
+    WORKLOAD_APPLY_TARGET_POD_LEVEL = 2;
 }
 
 // WorkloadConfigMode says whether a rule's or policy's settings are DevZero's
@@ -8258,6 +8848,8 @@ message PreviewWorkloadRuleResponse {
     repeated ApplyModeReason apply_mode_reasons = 10;
     // True when an in-place apply falls back to another mode if the kubelet rejects it.
     bool live_migration_fallback = 11;
+    // Under In-place only, what running pods keep until they are recreated.
+    repeated ApplyModeReason apply_mode_holds = 12;
 
     // Per-container initial-request / initial-limit baselines that floor and
     // ceiling percentages resolve against.
@@ -8533,6 +9125,8 @@ enum OneTimeApplyMode {
     ONE_TIME_APPLY_MODE_LIVE_MIGRATION = 2;
     ONE_TIME_APPLY_MODE_RESTART = 3;
     ONE_TIME_APPLY_MODE_POD_TEMPLATE_UPDATE = 4;
+    // Running pods are resized in place and never replaced.
+    ONE_TIME_APPLY_MODE_IN_PLACE_ONLY = 5;
 }
 
 // ApplyModeReason names a constraint that moved the apply mode away from in-place.
@@ -8550,6 +9144,8 @@ message OneTimeApplyResult {
     bool no_change = 5;
     // Empty on a dry run and on no_change.
     string recommendation_id = 6;
+    // Under In-place only, what running pods keep until they are recreated.
+    repeated ApplyModeReason holds = 7;
 }
 
 // ForceWorkloadRuleRecommendation generates a recommendation from a saved rule

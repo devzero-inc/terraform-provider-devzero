@@ -203,6 +203,15 @@ const (
 	// K8SRecommendationServiceDeleteNodePolicyProcedure is the fully-qualified name of the
 	// K8sRecommendationService's DeleteNodePolicy RPC.
 	K8SRecommendationServiceDeleteNodePolicyProcedure = "/api.v1.K8sRecommendationService/DeleteNodePolicy"
+	// K8SRecommendationServiceListNodePolicyVersionsProcedure is the fully-qualified name of the
+	// K8sRecommendationService's ListNodePolicyVersions RPC.
+	K8SRecommendationServiceListNodePolicyVersionsProcedure = "/api.v1.K8sRecommendationService/ListNodePolicyVersions"
+	// K8SRecommendationServiceGetNodePolicyVersionsProcedure is the fully-qualified name of the
+	// K8sRecommendationService's GetNodePolicyVersions RPC.
+	K8SRecommendationServiceGetNodePolicyVersionsProcedure = "/api.v1.K8sRecommendationService/GetNodePolicyVersions"
+	// K8SRecommendationServiceRestoreNodePolicyVersionProcedure is the fully-qualified name of the
+	// K8sRecommendationService's RestoreNodePolicyVersion RPC.
+	K8SRecommendationServiceRestoreNodePolicyVersionProcedure = "/api.v1.K8sRecommendationService/RestoreNodePolicyVersion"
 	// K8SRecommendationServiceUpsertNodePolicyOverridesProcedure is the fully-qualified name of the
 	// K8sRecommendationService's UpsertNodePolicyOverrides RPC.
 	K8SRecommendationServiceUpsertNodePolicyOverridesProcedure = "/api.v1.K8sRecommendationService/UpsertNodePolicyOverrides"
@@ -732,6 +741,17 @@ type K8SRecommendationServiceClient interface {
 	ListNodePolicies(context.Context, *connect.Request[v1.ListNodePoliciesRequest]) (*connect.Response[v1.ListNodePoliciesResponse], error)
 	UpdateNodePolicy(context.Context, *connect.Request[v1.UpdateNodePolicyRequest]) (*connect.Response[v1.UpdateNodePolicyResponse], error)
 	DeleteNodePolicy(context.Context, *connect.Request[v1.DeleteNodePolicyRequest]) (*connect.Response[v1.DeleteNodePolicyResponse], error)
+	// ListNodePolicyVersions lists the saved versions of one node policy,
+	// newest first. Every change to a policy (create, edit, restore, the
+	// checkpoint label, delete) writes one version in the same transaction.
+	ListNodePolicyVersions(context.Context, *connect.Request[v1.ListNodePolicyVersionsRequest]) (*connect.Response[v1.ListNodePolicyVersionsResponse], error)
+	// GetNodePolicyVersions returns up to two versions of one node policy in
+	// full, so the UI can show one or compare two.
+	GetNodePolicyVersions(context.Context, *connect.Request[v1.GetNodePolicyVersionsRequest]) (*connect.Response[v1.GetNodePolicyVersionsResponse], error)
+	// RestoreNodePolicyVersion saves an earlier version as the current policy.
+	// It runs the same checks as UpdateNodePolicy and writes a new version
+	// that names the version it came from; history is never rewritten.
+	RestoreNodePolicyVersion(context.Context, *connect.Request[v1.RestoreNodePolicyVersionRequest]) (*connect.Response[v1.RestoreNodePolicyVersionResponse], error)
 	// UpsertNodePolicyOverrides replaces the whole scheduled-override set of one
 	// node policy. Entries without id are created, with id are updated, and
 	// live overrides missing from the request are deleted.
@@ -1319,6 +1339,21 @@ func NewK8SRecommendationServiceClient(httpClient connect.HTTPClient, baseURL st
 		deleteNodePolicy: connect.NewClient[v1.DeleteNodePolicyRequest, v1.DeleteNodePolicyResponse](
 			httpClient,
 			baseURL+K8SRecommendationServiceDeleteNodePolicyProcedure,
+			opts...,
+		),
+		listNodePolicyVersions: connect.NewClient[v1.ListNodePolicyVersionsRequest, v1.ListNodePolicyVersionsResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceListNodePolicyVersionsProcedure,
+			opts...,
+		),
+		getNodePolicyVersions: connect.NewClient[v1.GetNodePolicyVersionsRequest, v1.GetNodePolicyVersionsResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceGetNodePolicyVersionsProcedure,
+			opts...,
+		),
+		restoreNodePolicyVersion: connect.NewClient[v1.RestoreNodePolicyVersionRequest, v1.RestoreNodePolicyVersionResponse](
+			httpClient,
+			baseURL+K8SRecommendationServiceRestoreNodePolicyVersionProcedure,
 			opts...,
 		),
 		upsertNodePolicyOverrides: connect.NewClient[v1.UpsertNodePolicyOverridesRequest, v1.UpsertNodePolicyOverridesResponse](
@@ -2082,6 +2117,9 @@ type k8SRecommendationServiceClient struct {
 	listNodePolicies                               *connect.Client[v1.ListNodePoliciesRequest, v1.ListNodePoliciesResponse]
 	updateNodePolicy                               *connect.Client[v1.UpdateNodePolicyRequest, v1.UpdateNodePolicyResponse]
 	deleteNodePolicy                               *connect.Client[v1.DeleteNodePolicyRequest, v1.DeleteNodePolicyResponse]
+	listNodePolicyVersions                         *connect.Client[v1.ListNodePolicyVersionsRequest, v1.ListNodePolicyVersionsResponse]
+	getNodePolicyVersions                          *connect.Client[v1.GetNodePolicyVersionsRequest, v1.GetNodePolicyVersionsResponse]
+	restoreNodePolicyVersion                       *connect.Client[v1.RestoreNodePolicyVersionRequest, v1.RestoreNodePolicyVersionResponse]
 	upsertNodePolicyOverrides                      *connect.Client[v1.UpsertNodePolicyOverridesRequest, v1.UpsertNodePolicyOverridesResponse]
 	deleteNodePolicyOverride                       *connect.Client[v1.DeleteNodePolicyOverrideRequest, v1.DeleteNodePolicyOverrideResponse]
 	suggestedNodePolicy                            *connect.Client[v1.SuggestedNodePolicyRequest, v1.SuggestedNodePolicyResponse]
@@ -2565,6 +2603,21 @@ func (c *k8SRecommendationServiceClient) UpdateNodePolicy(ctx context.Context, r
 // DeleteNodePolicy calls api.v1.K8sRecommendationService.DeleteNodePolicy.
 func (c *k8SRecommendationServiceClient) DeleteNodePolicy(ctx context.Context, req *connect.Request[v1.DeleteNodePolicyRequest]) (*connect.Response[v1.DeleteNodePolicyResponse], error) {
 	return c.deleteNodePolicy.CallUnary(ctx, req)
+}
+
+// ListNodePolicyVersions calls api.v1.K8sRecommendationService.ListNodePolicyVersions.
+func (c *k8SRecommendationServiceClient) ListNodePolicyVersions(ctx context.Context, req *connect.Request[v1.ListNodePolicyVersionsRequest]) (*connect.Response[v1.ListNodePolicyVersionsResponse], error) {
+	return c.listNodePolicyVersions.CallUnary(ctx, req)
+}
+
+// GetNodePolicyVersions calls api.v1.K8sRecommendationService.GetNodePolicyVersions.
+func (c *k8SRecommendationServiceClient) GetNodePolicyVersions(ctx context.Context, req *connect.Request[v1.GetNodePolicyVersionsRequest]) (*connect.Response[v1.GetNodePolicyVersionsResponse], error) {
+	return c.getNodePolicyVersions.CallUnary(ctx, req)
+}
+
+// RestoreNodePolicyVersion calls api.v1.K8sRecommendationService.RestoreNodePolicyVersion.
+func (c *k8SRecommendationServiceClient) RestoreNodePolicyVersion(ctx context.Context, req *connect.Request[v1.RestoreNodePolicyVersionRequest]) (*connect.Response[v1.RestoreNodePolicyVersionResponse], error) {
+	return c.restoreNodePolicyVersion.CallUnary(ctx, req)
 }
 
 // UpsertNodePolicyOverrides calls api.v1.K8sRecommendationService.UpsertNodePolicyOverrides.
@@ -3431,6 +3484,17 @@ type K8SRecommendationServiceHandler interface {
 	ListNodePolicies(context.Context, *connect.Request[v1.ListNodePoliciesRequest]) (*connect.Response[v1.ListNodePoliciesResponse], error)
 	UpdateNodePolicy(context.Context, *connect.Request[v1.UpdateNodePolicyRequest]) (*connect.Response[v1.UpdateNodePolicyResponse], error)
 	DeleteNodePolicy(context.Context, *connect.Request[v1.DeleteNodePolicyRequest]) (*connect.Response[v1.DeleteNodePolicyResponse], error)
+	// ListNodePolicyVersions lists the saved versions of one node policy,
+	// newest first. Every change to a policy (create, edit, restore, the
+	// checkpoint label, delete) writes one version in the same transaction.
+	ListNodePolicyVersions(context.Context, *connect.Request[v1.ListNodePolicyVersionsRequest]) (*connect.Response[v1.ListNodePolicyVersionsResponse], error)
+	// GetNodePolicyVersions returns up to two versions of one node policy in
+	// full, so the UI can show one or compare two.
+	GetNodePolicyVersions(context.Context, *connect.Request[v1.GetNodePolicyVersionsRequest]) (*connect.Response[v1.GetNodePolicyVersionsResponse], error)
+	// RestoreNodePolicyVersion saves an earlier version as the current policy.
+	// It runs the same checks as UpdateNodePolicy and writes a new version
+	// that names the version it came from; history is never rewritten.
+	RestoreNodePolicyVersion(context.Context, *connect.Request[v1.RestoreNodePolicyVersionRequest]) (*connect.Response[v1.RestoreNodePolicyVersionResponse], error)
 	// UpsertNodePolicyOverrides replaces the whole scheduled-override set of one
 	// node policy. Entries without id are created, with id are updated, and
 	// live overrides missing from the request are deleted.
@@ -4014,6 +4078,21 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 	k8SRecommendationServiceDeleteNodePolicyHandler := connect.NewUnaryHandler(
 		K8SRecommendationServiceDeleteNodePolicyProcedure,
 		svc.DeleteNodePolicy,
+		opts...,
+	)
+	k8SRecommendationServiceListNodePolicyVersionsHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceListNodePolicyVersionsProcedure,
+		svc.ListNodePolicyVersions,
+		opts...,
+	)
+	k8SRecommendationServiceGetNodePolicyVersionsHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceGetNodePolicyVersionsProcedure,
+		svc.GetNodePolicyVersions,
+		opts...,
+	)
+	k8SRecommendationServiceRestoreNodePolicyVersionHandler := connect.NewUnaryHandler(
+		K8SRecommendationServiceRestoreNodePolicyVersionProcedure,
+		svc.RestoreNodePolicyVersion,
 		opts...,
 	)
 	k8SRecommendationServiceUpsertNodePolicyOverridesHandler := connect.NewUnaryHandler(
@@ -4830,6 +4909,12 @@ func NewK8SRecommendationServiceHandler(svc K8SRecommendationServiceHandler, opt
 			k8SRecommendationServiceUpdateNodePolicyHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceDeleteNodePolicyProcedure:
 			k8SRecommendationServiceDeleteNodePolicyHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceListNodePolicyVersionsProcedure:
+			k8SRecommendationServiceListNodePolicyVersionsHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceGetNodePolicyVersionsProcedure:
+			k8SRecommendationServiceGetNodePolicyVersionsHandler.ServeHTTP(w, r)
+		case K8SRecommendationServiceRestoreNodePolicyVersionProcedure:
+			k8SRecommendationServiceRestoreNodePolicyVersionHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceUpsertNodePolicyOverridesProcedure:
 			k8SRecommendationServiceUpsertNodePolicyOverridesHandler.ServeHTTP(w, r)
 		case K8SRecommendationServiceDeleteNodePolicyOverrideProcedure:
@@ -5341,6 +5426,18 @@ func (UnimplementedK8SRecommendationServiceHandler) UpdateNodePolicy(context.Con
 
 func (UnimplementedK8SRecommendationServiceHandler) DeleteNodePolicy(context.Context, *connect.Request[v1.DeleteNodePolicyRequest]) (*connect.Response[v1.DeleteNodePolicyResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.DeleteNodePolicy is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) ListNodePolicyVersions(context.Context, *connect.Request[v1.ListNodePolicyVersionsRequest]) (*connect.Response[v1.ListNodePolicyVersionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.ListNodePolicyVersions is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) GetNodePolicyVersions(context.Context, *connect.Request[v1.GetNodePolicyVersionsRequest]) (*connect.Response[v1.GetNodePolicyVersionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.GetNodePolicyVersions is not implemented"))
+}
+
+func (UnimplementedK8SRecommendationServiceHandler) RestoreNodePolicyVersion(context.Context, *connect.Request[v1.RestoreNodePolicyVersionRequest]) (*connect.Response[v1.RestoreNodePolicyVersionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.K8sRecommendationService.RestoreNodePolicyVersion is not implemented"))
 }
 
 func (UnimplementedK8SRecommendationServiceHandler) UpsertNodePolicyOverrides(context.Context, *connect.Request[v1.UpsertNodePolicyOverridesRequest]) (*connect.Response[v1.UpsertNodePolicyOverridesResponse], error) {

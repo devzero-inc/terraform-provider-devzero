@@ -140,6 +140,11 @@ message GetNetworkDependenciesRequest {
   repeated string src_node_groups = 5;  // Filter by source node groups (optional)
   int32 limit = 6;   // Max edges to return, ordered by rank_by (optional; 0/unset means no limit — all matching edges are returned)
   string rank_by = 7;  // Ordering dimension: "traffic" (default) or "cost" (optional; unset/unrecognized falls back to "traffic")
+  // Keeps only edges to a workload in the cluster that the flow names: not a node, not a cloud
+  // resource, not an outside address, and not a Service flow that names no workload behind the
+  // Service. The limit is then spent on workload-to-workload traffic, and must be 1 to 2,000
+  // (INVALID_ARGUMENT otherwise). Unset keeps every edge, as before.
+  bool internal_only = 8;
 }
 
 // A workload node in the dependency graph
@@ -180,11 +185,19 @@ message DependencyEdge {
   int64 tx_bytes = 5;
   int64 rx_bytes = 6;
   double cost = 7;
+  // The workload at each end, walked to the top of its owner chain, whether or not the flow went
+  // through a Service. Set only by GetNetworkDependencies with internal_only; unset on every other
+  // read of this message, and when the end is not a workload or the flow names none. UNCONFIRMED
+  // when the chain did not resolve.
+  WorkloadRef src_ref = 11;
+  WorkloadRef dst_ref = 12;
 }
 
 // Response containing dependency edges
 message GetNetworkDependenciesResponse {
   repeated DependencyEdge edges = 1;
+  // Edges that matched before limit. Set only with internal_only.
+  optional int32 total_edge_count = 2;
 }
 
 // Request for network metrics time-series data
