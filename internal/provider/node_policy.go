@@ -81,6 +81,8 @@ type NodePolicyResourceModel struct {
 	ZonalShift             *ZonalShiftConfig `tfsdk:"zonal_shift"`
 	InstanceLocalNvme      *LabelSelector    `tfsdk:"instance_local_nvme"`
 	CloudProviderId        types.Int64       `tfsdk:"cloud_provider_id"`
+	NodepoolSpec           types.String      `tfsdk:"nodepool_spec"`
+	NodeclassSpecs         types.String      `tfsdk:"nodeclass_specs"`
 	Raw                    types.List        `tfsdk:"raw"` // List of RawKarpenterSpec objects
 }
 
@@ -826,6 +828,17 @@ func (r *NodePolicyResource) Schema(ctx context.Context, req resource.SchemaRequ
 					},
 				},
 			},
+			// Native Karpenter JSON documents
+			"nodepool_spec": schema.StringAttribute{
+				Description:         "Native Kubernetes NodePool.spec JSON (excluding DevZero-owned paths).",
+				MarkdownDescription: "Native Kubernetes `NodePool.spec` JSON document (excluding DevZero-owned paths). When set, this document is authoritative over typed compatibility fields; omitting it preserves legacy typed-field merge behavior.",
+				Optional:            true,
+			},
+			"nodeclass_specs": schema.StringAttribute{
+				Description:         "Native NodeClass.spec JSON objects keyed by provider (aws, azure, gcp, oci).",
+				MarkdownDescription: "Native `NodeClass.spec` Kubernetes JSON objects keyed by cloud provider (`aws`, `azure`, `gcp`, `oci`). When set, this document is authoritative over typed provider fields; omitting it preserves legacy typed-field merge behavior.",
+				Optional:            true,
+			},
 			// Raw Karpenter specs
 			"raw": schema.ListNestedAttribute{
 				Description:         "Raw Karpenter YAML specifications",
@@ -946,7 +959,14 @@ func (r *NodePolicyResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 
+	hadPoolSpec, hadClassSpecs := !data.NodepoolSpec.IsNull(), !data.NodeclassSpecs.IsNull()
 	data.fromProto(createNodePoliciesResp.Msg.Policies[0])
+	if !hadPoolSpec {
+		data.NodepoolSpec = types.StringNull()
+	}
+	if !hadClassSpecs {
+		data.NodeclassSpecs = types.StringNull()
+	}
 
 	// Write logs using the tflog package
 	tflog.Trace(ctx, "created a node policy resource")
@@ -996,7 +1016,15 @@ func (r *NodePolicyResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 
+	isImport := data.Name.IsNull()
+	hadPoolSpec, hadClassSpecs := !data.NodepoolSpec.IsNull(), !data.NodeclassSpecs.IsNull()
 	data.fromProto(foundPolicy)
+	if !isImport && !hadPoolSpec {
+		data.NodepoolSpec = types.StringNull()
+	}
+	if !isImport && !hadClassSpecs {
+		data.NodeclassSpecs = types.StringNull()
+	}
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -1032,7 +1060,14 @@ func (r *NodePolicyResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 
+	hadPoolSpec, hadClassSpecs := !data.NodepoolSpec.IsNull(), !data.NodeclassSpecs.IsNull()
 	data.fromProto(updateNodePolicyResp.Msg.Policy)
+	if !hadPoolSpec {
+		data.NodepoolSpec = types.StringNull()
+	}
+	if !hadClassSpecs {
+		data.NodeclassSpecs = types.StringNull()
+	}
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -1320,6 +1355,16 @@ func (m *NodePolicyResourceModel) toProto(ctx context.Context, diags *diag.Diagn
 		policy.Azure = m.Azure.toProto(ctx, diags)
 	}
 
+	// Native Karpenter JSON documents (presence is authoritative)
+	if !m.NodepoolSpec.IsNull() && !m.NodepoolSpec.IsUnknown() {
+		v := m.NodepoolSpec.ValueString()
+		policy.NodepoolSpec = &v
+	}
+	if !m.NodeclassSpecs.IsNull() && !m.NodeclassSpecs.IsUnknown() {
+		v := m.NodeclassSpecs.ValueString()
+		policy.NodeclassSpecs = &v
+	}
+
 	// Raw Karpenter specs
 	if !m.Raw.IsNull() && !m.Raw.IsUnknown() {
 		rawSpecs, err := getElementList(ctx, m.Raw.Elements(), func(ctx context.Context, value RawKarpenterSpec) (*apiv1.RawKarpenterSpec, error) {
@@ -1485,6 +1530,10 @@ func (m *NodePolicyResourceModel) fromProto(policy *apiv1.NodePolicy) {
 	if policy.Azure != nil && !isAzureSpecEmpty(policy.Azure) {
 		m.Azure = azureNodeClassFromProto(policy.Azure)
 	}
+
+	// Native Karpenter JSON documents
+	m.NodepoolSpec = types.StringPointerValue(policy.NodepoolSpec)
+	m.NodeclassSpecs = types.StringPointerValue(policy.NodeclassSpecs)
 
 	// Raw specs
 	if len(policy.Raw) > 0 {

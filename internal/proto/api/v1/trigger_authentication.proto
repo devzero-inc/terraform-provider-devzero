@@ -200,6 +200,49 @@ message ListTriggerAuthenticationsResponse {
     int64 total_size = 3;
 }
 
+message GetClusterKEDAStatusRequest {
+    string cluster_id = 1;
+    // Defaults to 200, capped at 500.
+    int32 page_size = 2;
+    // Opaque; echo next_page_token from the previous response.
+    string page_token = 3;
+}
+
+// GetClusterKEDAStatusResponse is a cluster's KEDA Secret-access mode and the
+// health of its DevZero-managed ScaledObjects, as the operator last reported
+// them.
+message GetClusterKEDAStatusResponse {
+    // "cluster" | "restricted"; empty when the operator never reported.
+    string secret_access = 1;
+    // Set only when restricted.
+    string secret_namespace = 2;
+    // Absent when the operator never reported. Ingest time.
+    optional google.protobuf.Timestamp reported_at = 3;
+    // Only DevZero-managed ScaledObjects appear here.
+    repeated KEDAScaledObjectHealth scaled_objects = 4;
+    // Empty when there is no further page.
+    string next_page_token = 5;
+}
+
+// KEDAScaledObjectHealth is the reported health of one DevZero-managed
+// ScaledObject. Error text (ready_message, scaler_error_message) is scrubbed
+// by the operator before it is reported; dakr returns it as stored.
+message KEDAScaledObjectHealth {
+    string namespace = 1;
+    string name = 2;
+    optional string workload_rule_id = 3;
+    string ready_status = 4;
+    string ready_reason = 5;
+    string ready_message = 6;
+    optional string scaler_error_message = 7;
+    int32 scaler_error_count = 8;
+    optional google.protobuf.Timestamp scaler_error_last_seen = 9;
+    int32 polling_interval_seconds = 10;
+    optional google.protobuf.Timestamp last_applied_at = 11;
+    repeated string trigger_authentication_ids = 12;
+    google.protobuf.Timestamp reported_at = 13;
+}
+
 message DeleteTriggerAuthenticationRequest {
     string id = 1;
 }
@@ -242,4 +285,5 @@ service TriggerAuthenticationService {
     rpc ListTriggerAuthentications(ListTriggerAuthenticationsRequest) returns (ListTriggerAuthenticationsResponse);
     rpc DeleteTriggerAuthentication(DeleteTriggerAuthenticationRequest) returns (google.protobuf.Empty);
     rpc ListTriggerAuthenticationReferences(ListTriggerAuthenticationReferencesRequest) returns (ListTriggerAuthenticationReferencesResponse);
+    rpc GetClusterKEDAStatus(GetClusterKEDAStatusRequest) returns (GetClusterKEDAStatusResponse);
 }

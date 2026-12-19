@@ -1094,6 +1094,15 @@ message GetAllWorkloadLabelsResponse {
   repeated ClusterElement cluster_id_with_labels = 1;
 }
 
+message GetAllNamespaceLabelsRequest {
+  string team_id = 1;
+  repeated string cluster_ids = 2;
+}
+
+message GetAllNamespaceLabelsResponse {
+  repeated ClusterElement cluster_id_with_labels = 1;
+}
+
 message GetAllNodeGroupNamesRequest {
   string team_id = 1;
   repeated string cluster_ids = 5;
@@ -1604,6 +1613,9 @@ service K8SService {
 
   // GetAllWorkloadLabels returns all workload labels for a team ID; if cluster list is empty, returns all.
   rpc GetAllWorkloadLabels(GetAllWorkloadLabelsRequest) returns (GetAllWorkloadLabelsResponse);
+
+  // GetAllNamespaceLabels returns the labels of live namespaces for a team ID, as key=value; if cluster list is empty, returns all.
+  rpc GetAllNamespaceLabels(GetAllNamespaceLabelsRequest) returns (GetAllNamespaceLabelsResponse);
 
   // GetAllNodeGroupNames retrieves list of node group names by cluster
   rpc GetAllNodeGroupNames(GetAllNodeGroupNamesRequest) returns (GetAllNodeGroupNamesResponse);

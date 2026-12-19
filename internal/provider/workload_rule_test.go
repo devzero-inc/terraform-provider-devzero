@@ -623,7 +623,7 @@ func TestWorkloadRuleResourceModel(t *testing.T) {
 		if req.Fields.CpuRule == nil {
 			t.Error("Expected non-nil CpuRule in Fields")
 		}
-		if req.Fields.UseInPlaceVerticalScaling != true {
+		if req.Fields.UseInPlaceVerticalScaling != true { //nolint:staticcheck // SA1019: kept for backwards compatibility with existing Terraform attribute
 			t.Error("Expected UseInPlaceVerticalScaling=true")
 		}
 	})

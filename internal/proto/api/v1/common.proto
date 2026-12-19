@@ -150,6 +150,11 @@ enum K8sObjectKind {
     // spec.runtimeClassName, optionally carrying pod overhead and scheduling
     // constraints. Runs no pods of its own.
     K8S_OBJECT_KIND_RUNTIME_CLASS = 67;
+    // Cursor WorkerDeployment (workers.cursor.com/v1). A worker pool: its
+    // controller creates pods directly from spec.template and keeps
+    // spec.readyReplicas of them idle, the total rising and falling with
+    // demand. DevZero sizes its pods but never writes the object.
+    K8S_OBJECT_KIND_WORKER_DEPLOYMENT = 68;
 }
 
 // Represents a single audit log entry
@@ -400,6 +405,15 @@ message ResourceMetrics {
   int64 container_cpu_pressure_some_usec = 132;
   int64 container_memory_pressure_some_usec = 133;
   int64 container_memory_pressure_full_usec = 134;
+
+  // True when no sample in this bucket carried the cgroup counters above
+  // (cfs_*, memory_events_max, *_pressure_*): zxporter could not reach the
+  // node's nodemon and read CPU/memory from the kubelet Summary API instead,
+  // which has no CFS, PSI or memory.events data. The counters are then 0
+  // because they are unknown, not because the container was never throttled
+  // or stalled. False for samples from zxporter versions that predate the
+  // signal, which keeps their earlier reading.
+  bool container_runtime_counters_missing = 148;
 }
 
 // MetricPercentiles contains percentile statistics for a single metric.
@@ -2261,13 +2275,27 @@ message ScheduledSparkApplicationDetails {
   SparkApplicationDetails template_details = 14;  // Details from the SparkApplication template
 }
 
-// KyvernoPolicyDetails contains detailed Kyverno Policy/ClusterPolicy information for drill-down
+// KyvernoPolicyDetails contains detailed Kyverno policy information for drill-down.
+// It covers the kyverno.io Policy/ClusterPolicy and the policies.kyverno.io CEL
+// kinds; ResourceDetails.api_version tells the two groups apart.
 message KyvernoPolicyDetails {
-  string kind = 1;                            // Policy (namespaced) or ClusterPolicy
-  bool background = 2;                        // Whether background scanning is enabled
-  string validation_failure_action = 3;       // Audit or Enforce (rule-level failureAction wins on kyverno 1.13+)
-  int32 rule_count = 4;                       // Number of rules in the policy
-  repeated string rule_names = 5;             // Rule names
+  // Policy, ClusterPolicy, or a CEL kind: ValidatingPolicy, MutatingPolicy,
+  // ImageValidatingPolicy, GeneratingPolicy, DeletingPolicy, or the Namespaced*
+  // variant of any of them.
+  string kind = 1;
+  // Whether the policy acts on existing resources outside admission. kyverno.io:
+  // spec.background. CEL: evaluation.background.enabled for validating and
+  // mutating kinds, evaluation.generateExisting.enabled for generating kinds,
+  // always true for deleting kinds.
+  bool background = 2;
+  // kyverno.io: Audit or Enforce (rule-level failureAction wins on kyverno 1.13+).
+  // CEL validating kinds: spec.validationActions joined with ", " (Deny, Audit,
+  // Warn). Empty for the other CEL kinds.
+  string validation_failure_action = 3;
+  // kyverno.io: number of rules. CEL: number of validations, mutations,
+  // generate entries or deletion conditions.
+  int32 rule_count = 4;
+  repeated string rule_names = 5;             // Rule names; empty for CEL kinds, whose entries are unnamed
   string spec_json = 6;                       // Full policy spec as JSON for raw inspection
 }
 
@@ -3072,3 +3100,34 @@ message EventGroup {
 //   string api_version = 5;
 //   string resource_version = 6;
 // }
+
+// One workload, keyed the same way in every response of SystemMapService. The server maps each
+// source onto it: ClickHouse application rows, Postgres inventory rows, recommendation rows and
+// health events each carry their own identity, and none is sent to the client unmapped.
+message WorkloadRef {
+  string cluster_id = 1;
+  string namespace = 2;
+  // The kind at the top of the owner chain, as the Kubernetes API names it, but VolcanoJob for a
+  // batch.volcano.sh Job, so it never merges with a batch Job of the same name: the highest owner
+  // of a kind the inventory collects (a Pod to its ReplicaSet to its Deployment or Rollout, a Job
+  // to its CronJob, a StatefulSet to its Notebook, a SparkApplication to its
+  // ScheduledSparkApplication). A workload whose owner is of a kind the inventory does not collect
+  // (an operator custom resource) is its own top. A bare Job, ReplicaSet or Pod keeps its own kind.
+  string kind = 3;
+  string name = 4;
+  // Whether the server confirmed this identity. An unconfirmed row is still returned and is
+  // counted as not matched; it is never dropped. Ignored in a request.
+  WorkloadRefMatch match = 5;
+  // The uid of that object at the instant read, else the newest known: an attribute for reads keyed
+  // by uid, never part of the key. Empty when match is UNCONFIRMED. Ignored in a request.
+  string uid = 6;
+}
+
+enum WorkloadRefMatch {
+  WORKLOAD_REF_MATCH_UNSPECIFIED = 0;
+  // The whole owner chain was read, live or deleted rows, up to a top of a collected kind.
+  WORKLOAD_REF_MATCH_CONFIRMED = 1;
+  // The chain could not be read to its top: the identity is the source's own, or the highest
+  // owner that was read. Shown as not matched.
+  WORKLOAD_REF_MATCH_UNCONFIRMED = 2;
+}

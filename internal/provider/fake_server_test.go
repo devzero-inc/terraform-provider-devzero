@@ -356,7 +356,7 @@ func (f *fakeBackend) UpsertManualWorkloadRule(_ context.Context, req *connect.R
 		rule.ActionTriggers = fields.ActionTriggers
 		rule.DetectionTriggers = fields.DetectionTriggers
 		rule.LiveMigrationEnabled = fields.LiveMigrationEnabled
-		rule.UseInPlaceVerticalScaling = fields.UseInPlaceVerticalScaling
+		rule.UseInPlaceVerticalScaling = fields.UseInPlaceVerticalScaling //nolint:staticcheck // SA1019: kept for backwards compatibility with existing Terraform attribute
 		rule.Containers = fields.Containers
 		rule.LookbackPeriodSeconds = fields.LookbackPeriodSeconds
 		rule.CronSchedule = fields.CronSchedule

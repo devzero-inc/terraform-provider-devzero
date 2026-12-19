@@ -637,7 +637,7 @@ func (m *WorkloadOptimizationPolicyResourceModel) fromProto(p *apiv1.WorkloadOpt
 	m.DetectionTriggers = types.ListValueMust(types.StringType, detectionTriggers)
 
 	m.LiveMigrationEnabled = types.BoolValue(p.LiveMigrationEnabled)
-	m.UseInPlaceVerticalScaling = types.BoolValue(p.UseInPlaceVerticalScaling)
+	m.UseInPlaceVerticalScaling = types.BoolValue(p.UseInPlaceVerticalScaling) //nolint:staticcheck // SA1019: kept for backwards compatibility with existing Terraform attribute
 	m.AllowInPlaceMemoryLimitDecrease = types.BoolValue(p.AllowInPlaceMemoryLimitDecrease)
 	m.LookbackPeriodSeconds = derefInt32(p.LookbackPeriodSeconds)
 
@@ -724,7 +724,7 @@ func (m *WorkloadOptimizationPolicyResourceModel) toCreateProto(ctx context.Cont
 		CooldownMinutes:                 int32Ptr(m.CooldownMinutes),
 		DetectionTriggers:               detectionTriggers,
 		LiveMigrationEnabled:            m.LiveMigrationEnabled.ValueBool(),
-		UseInPlaceVerticalScaling:       m.UseInPlaceVerticalScaling.ValueBool(),
+		UseInPlaceVerticalScaling:       m.UseInPlaceVerticalScaling.ValueBool(), //nolint:staticcheck // SA1019: kept for backwards compatibility with existing Terraform attribute
 		AllowInPlaceMemoryLimitDecrease: m.AllowInPlaceMemoryLimitDecrease.ValueBool(),
 		LookbackPeriodSeconds:           int32Ptr(m.LookbackPeriodSeconds),
 		Settings:                        m.toGenericOptimizationSettings(),
@@ -771,7 +771,7 @@ func (m *WorkloadOptimizationPolicyResourceModel) toUpdateProto(ctx context.Cont
 		CooldownMinutes:                 int32Ptr(m.CooldownMinutes),
 		DetectionTriggers:               detectionTriggers,
 		LiveMigrationEnabled:            boolPtr(m.LiveMigrationEnabled),
-		UseInPlaceVerticalScaling:       boolPtr(m.UseInPlaceVerticalScaling),
+		UseInPlaceVerticalScaling:       boolPtr(m.UseInPlaceVerticalScaling), //nolint:staticcheck // SA1019: kept for backwards compatibility with existing Terraform attribute
 		AllowInPlaceMemoryLimitDecrease: boolPtr(m.AllowInPlaceMemoryLimitDecrease),
 		LookbackPeriodSeconds:           int32Ptr(m.LookbackPeriodSeconds),
 		Settings:                        m.toGenericOptimizationSettings(),

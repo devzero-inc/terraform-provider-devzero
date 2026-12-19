@@ -316,6 +316,8 @@ resource "devzero_node_policy" "azure_example" {
 - `master_override_role_name` (String) Master override role name for Karpenter
 - `node_class_name` (String) Node class name
 - `node_pool_name` (String) Node pool name
+- `nodeclass_specs` (String) Native `NodeClass.spec` Kubernetes JSON objects keyed by cloud provider (`aws`, `azure`, `gcp`, `oci`). When set, this document is authoritative over typed provider fields; omitting it preserves legacy typed-field merge behavior.
+- `nodepool_spec` (String) Native Kubernetes `NodePool.spec` JSON document (excluding DevZero-owned paths). When set, this document is authoritative over typed compatibility fields; omitting it preserves legacy typed-field merge behavior.
 - `operating_systems` (Attributes) Operating systems selector (e.g., linux, windows) (see [below for nested schema](#nestedatt--operating_systems))
 - `operating_systems_tip` (String) Tooltip for operating systems
 - `raw` (Attributes List) Raw Karpenter NodePool and NodeClass YAML specifications for advanced use cases. (see [below for nested schema](#nestedatt--raw))
