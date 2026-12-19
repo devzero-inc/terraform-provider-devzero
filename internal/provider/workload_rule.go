@@ -842,7 +842,7 @@ func (m *WorkloadRuleResourceModel) toProto(ctx context.Context, diags *diag.Dia
 		ActionTriggers:            actionTriggers,
 		DetectionTriggers:         detectionTriggers,
 		LiveMigrationEnabled:      m.LiveMigrationEnabled.ValueBool(),
-		UseInPlaceVerticalScaling: m.UseInPlaceVerticalScaling.ValueBool(),
+		UseInPlaceVerticalScaling: m.UseInPlaceVerticalScaling.ValueBool(), //nolint:staticcheck // SA1019: kept for backwards compatibility with existing Terraform attribute
 		Containers:                containerRuleModelsToProto(m.Containers),
 	}
 

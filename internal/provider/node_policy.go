@@ -1016,12 +1016,13 @@ func (r *NodePolicyResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 
+	isImport := data.Name.IsNull()
 	hadPoolSpec, hadClassSpecs := !data.NodepoolSpec.IsNull(), !data.NodeclassSpecs.IsNull()
 	data.fromProto(foundPolicy)
-	if !hadPoolSpec {
+	if !isImport && !hadPoolSpec {
 		data.NodepoolSpec = types.StringNull()
 	}
-	if !hadClassSpecs {
+	if !isImport && !hadClassSpecs {
 		data.NodeclassSpecs = types.StringNull()
 	}
 
@@ -1531,12 +1532,8 @@ func (m *NodePolicyResourceModel) fromProto(policy *apiv1.NodePolicy) {
 	}
 
 	// Native Karpenter JSON documents
-	if policy.NodepoolSpec != nil {
-		m.NodepoolSpec = types.StringValue(*policy.NodepoolSpec)
-	}
-	if policy.NodeclassSpecs != nil {
-		m.NodeclassSpecs = types.StringValue(*policy.NodeclassSpecs)
-	}
+	m.NodepoolSpec = types.StringPointerValue(policy.NodepoolSpec)
+	m.NodeclassSpecs = types.StringPointerValue(policy.NodeclassSpecs)
 
 	// Raw specs
 	if len(policy.Raw) > 0 {
